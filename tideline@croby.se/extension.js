@@ -24,6 +24,7 @@ export default class TidelineExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._injections = new InjectionManager();
+        this._skipStartupOverview();
         this._setup();
 
         this._settings.connectObject('changed', () => {
@@ -36,9 +37,31 @@ export default class TidelineExtension extends Extension {
 
     disable() {
         this._settings.disconnectObject(this);
+        if (this._startupOverviewHandle)
+            Main.layoutManager.disconnectObject(this._startupOverviewHandle);
+        this._startupOverviewHandle = null;
         this._teardown();
         this._injections = null;
         this._settings = null;
+    }
+
+    // GNOME opens the Overview right after login. It reads its own
+    // start-in-overview setting once, before extensions are enabled, so
+    // change its mind for this login only instead of touching that setting.
+    _skipStartupOverview() {
+        const layoutManager = Main.layoutManager;
+        if (!layoutManager._startingUp || this._settings.get_boolean('overview-at-login'))
+            return;
+
+        layoutManager._startInOverview = false;
+        // In case the startup animation already got as far as showing it.
+        this._startupOverviewHandle = {};
+        layoutManager.connectObject('startup-complete', () => {
+            layoutManager.disconnectObject(this._startupOverviewHandle);
+            this._startupOverviewHandle = null;
+            if (Main.overview.visible)
+                Main.overview.hide();
+        }, this._startupOverviewHandle);
     }
 
     _setup() {

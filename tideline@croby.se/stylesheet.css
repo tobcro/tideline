@@ -58,16 +58,21 @@
   color: #ffffff;
 }
 
-.tideline-dots {
-  spacing: 3px;
+/* The line under a running app's icon, one dash per window (up to four);
+   its width follows the icon size (see taskbar.js). The focused app gets
+   the GNOME accent colour. */
+.tideline-line {
+  spacing: 2px;
 }
 
-/* The colour is set per dot from the dot colour setting (see taskbar.js):
-   full strength for the focused app, half for the others. */
-.tideline-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 2px;
+.tideline-dash {
+  height: 2px;
+  border-radius: 1px;
+  background-color: rgba(255, 255, 255, 0.5);
+}
+
+.tideline-dash:focused {
+  background-color: -st-accent-color;
 }
 
 .tideline-drop-placeholder {
@@ -137,4 +142,106 @@
 
 .tideline-show-apps StIcon {
   color: #ffffff;
+}
+
+/* Light style: GNOME's dark style is off, so background.js puts
+   tideline-light on each bar and text and icons turn dark. The shell's
+   panel is always dark, so its white foreground and hover shades are
+   overridden here. */
+.tideline-light #panel .panel-button,
+.tideline-light #panel .panel-button.clock-display {
+  color: #000000;
+}
+
+.tideline-light #panel .panel-button:focus,
+.tideline-light #panel .panel-button:hover,
+.tideline-light #panel .panel-button.clock-display:focus .clock,
+.tideline-light #panel .panel-button.clock-display:hover .clock {
+  box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.1);
+}
+
+.tideline-light #panel .panel-button:active,
+.tideline-light #panel .panel-button:checked,
+.tideline-light #panel .panel-button.clock-display:active .clock,
+.tideline-light #panel .panel-button.clock-display:checked .clock {
+  box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.17);
+}
+
+.tideline-light #panel .panel-button:active:hover,
+.tideline-light #panel .panel-button:checked:hover,
+.tideline-light #panel .panel-button.clock-display:active .clock:hover,
+.tideline-light #panel .panel-button.clock-display:checked .clock:hover {
+  box-shadow: inset 0 0 0 100px rgba(0, 0, 0, 0.2);
+}
+
+.tideline-light #panel .panel-button#panelActivities .workspace-dot {
+  background-color: #000000;
+}
+
+/* The recording and sharing indicators keep their own red and orange. */
+.tideline-light #panel .panel-button.screen-recording-indicator,
+.tideline-light #panel .panel-button.screen-sharing-indicator {
+  color: #fafafb;
+}
+
+.tideline-light #panel .panel-button.screen-recording-indicator {
+  box-shadow: inset 0 0 0 100px #c01c28;
+}
+
+.tideline-light #panel .panel-button.screen-recording-indicator:focus,
+.tideline-light #panel .panel-button.screen-recording-indicator:hover {
+  box-shadow: inset 0 0 0 100px #d61f2d;
+}
+
+.tideline-light #panel .panel-button.screen-recording-indicator:active,
+.tideline-light #panel .panel-button.screen-recording-indicator:checked {
+  box-shadow: inset 0 0 0 100px #e02a37;
+}
+
+.tideline-light #panel .panel-button.screen-sharing-indicator {
+  box-shadow: inset 0 0 0 100px #ff7800;
+}
+
+.tideline-light #panel .panel-button.screen-sharing-indicator:focus,
+.tideline-light #panel .panel-button.screen-sharing-indicator:hover {
+  box-shadow: inset 0 0 0 100px #ff861a;
+}
+
+.tideline-light #panel .panel-button.screen-sharing-indicator:active,
+.tideline-light #panel .panel-button.screen-sharing-indicator:checked {
+  box-shadow: inset 0 0 0 100px #ff902e;
+}
+
+.tideline-light .tideline-app:hover,
+.tideline-light .tideline-app:focus,
+.tideline-light .tideline-scroll-arrow:hover {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
+.tideline-light .tideline-app:active,
+.tideline-light .tideline-app:focused,
+.tideline-light .tideline-scroll-arrow:active {
+  background-color: rgba(0, 0, 0, 0.15);
+}
+
+.tideline-light .tideline-scroll-arrow StIcon,
+.tideline-light .tideline-show-apps StIcon,
+.tideline-light .tideline-avatar {
+  color: #000000;
+}
+
+.tideline-light .tideline-avatar {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+.tideline-light .tideline-drop-placeholder {
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+.tideline-light .tideline-dash {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.tideline-light .tideline-dash:focused {
+  background-color: -st-accent-color;
 }

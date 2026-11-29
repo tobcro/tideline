@@ -54,7 +54,11 @@ export default class TidelinePreferences extends ExtensionPreferences {
 
         const background = new Adw.PreferencesGroup({title: _('Background')});
         page.add(background);
-        background.add(this._colorRow(settings, 'background-color', _('Color')));
+        // The colours follow the Dark Style setting in GNOME's Appearance.
+        background.add(this._colorRow(settings, 'background-color', _('Color in dark style'),
+            _('With white text and icons')));
+        background.add(this._colorRow(settings, 'background-color-light',
+            _('Color in light style'), _('With black text and icons')));
         const translucent = this._expanderRow(settings, 'dynamic-opacity',
             _('Translucent'), _('Turns solid when a window is maximized'));
         translucent.add_row(this._spinRow(settings, 'background-opacity',
@@ -77,7 +81,8 @@ export default class TidelinePreferences extends ExtensionPreferences {
         style.add(zones);
         const border = this._expanderRow(settings, 'border', _('Border'),
             _('A 1px outline around the taskbar, or around each zone'));
-        border.add_row(this._colorRow(settings, 'border-color', _('Color')));
+        border.add_row(this._colorRow(settings, 'border-color', _('Color in dark style')));
+        border.add_row(this._colorRow(settings, 'border-color-light', _('Color in light style')));
         border.add_row(this._spinRow(settings, 'border-opacity', _('Opacity (%)'), 0, 100));
         style.add(border);
 
@@ -103,8 +108,6 @@ export default class TidelinePreferences extends ExtensionPreferences {
         apps.add(this._switchRow(settings, 'window-previews', _('Window previews on hover')));
         apps.add(this._switchRow(settings, 'isolate-workspaces',
             _('Only windows on the current workspace')));
-        apps.add(this._colorRow(settings, 'dot-color', _('Window dot color'),
-            _('Dots of apps without focus are shown at 50%')));
 
         const monitors = new Adw.PreferencesGroup({title: _('Multiple Monitors')});
         page.add(monitors);
@@ -118,6 +121,8 @@ export default class TidelinePreferences extends ExtensionPreferences {
         page.add(overview);
         overview.add(this._switchRow(settings, 'hide-overview-dash',
             _('Hide the GNOME dash'), _('The taskbar already does its job')));
+        overview.add(this._switchRow(settings, 'overview-at-login',
+            _('Open after logging in'), _('Turn off to start on the desktop')));
 
         return page;
     }

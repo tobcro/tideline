@@ -1,3 +1,4 @@
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 
@@ -11,6 +12,7 @@ const TRANSITION_MS = 250;
 const COVER_TOLERANCE_PX = 2;
 
 const BLACK = {red: 0, green: 0, blue: 0};
+const WHITE = {red: 255, green: 255, blue: 255};
 
 /**
  * Parse a '#rrggbb' colour, as the preferences write it.
@@ -40,13 +42,21 @@ export function parseColor(hex, fallback = BLACK) {
  * The overview overwrites Main.panel's inline style when it opens and
  * closes, so the colour lives on the panel box instead and the panel itself
  * is made transparent by the stylesheet.
+ *
+ * The colours follow GNOME's dark style: each has a dark and a light
+ * setting, and in the light style the bars get the tideline-light class so
+ * the stylesheet can turn text and icons dark.
  */
 export class DynamicBackground {
     constructor(settings) {
         this._settings = settings;
-        this._color = parseColor(settings.get_string('background-color'));
         this._border = settings.get_boolean('border');
-        this._borderColor = parseColor(settings.get_string('border-color'));
+        this._interfaceSettings = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        this._interfaceSettings.connectObject('changed::color-scheme', () => {
+            this._loadColors();
+            this._update();
+        }, this);
+        this._loadColors();
         this._borderOpacity = settings.get_int('border-opacity') / 100;
         this._windows = new Set();
         this._inOverview = Main.overview.visible;
@@ -94,6 +104,16 @@ export class DynamicBackground {
         this._update();
     }
 
+    _loadColors() {
+        // 'default' means no preference, which GNOME shows as light.
+        this._light = this._interfaceSettings.get_string('color-scheme') !== 'prefer-dark';
+        const suffix = this._light ? '-light' : '';
+        this._color = parseColor(this._settings.get_string(`background-color${suffix}`),
+            this._light ? WHITE : BLACK);
+        this._borderColor = parseColor(this._settings.get_string(`border-color${suffix}`),
+            this._light ? BLACK : WHITE);
+    }
+
     /**
      * @param {Clutter.Actor} actor - the whole bar
      * @param {number|null} monitorIndex - its monitor, or null for the primary
@@ -122,6 +142,7 @@ export class DynamicBackground {
         const target = this._targets.get(actor);
         if (target)
             this._clearZones(target.zones);
+        actor.remove_style_class_name('tideline-light');
         actor.disconnectObject(this);
         this._targets.delete(actor);
     }
@@ -270,6 +291,9 @@ export class DynamicBackground {
         const dynamic = this._settings.get_boolean('dynamic-opacity');
         const translucent = this._settings.get_int('background-opacity') / 100;
         const clearInOverview = this._settings.get_boolean('overview-transparent');
+        // A clear bar sits on the overview's dark backdrop, so it keeps
+        // light text even in the light style.
+        const lightText = this._light && !(this._inOverview && clearInOverview);
 
         for (const [actor, {getMonitor, zones}] of this._targets) {
             let barOpacity = 0;
@@ -295,6 +319,10 @@ export class DynamicBackground {
             const barBorder = this._border && zones.length === 0
                 ? this._borderStyle(showBorder) : '';
             actor.set_style(this._style(barOpacity) + barBorder);
+            if (lightText)
+                actor.add_style_class_name('tideline-light');
+            else
+                actor.remove_style_class_name('tideline-light');
             for (const zone of zones) {
                 // An empty zone (e.g. no Activities button) gets no pill.
                 const empty = !zone.get_children().some(child => child.visible);
@@ -314,11 +342,14 @@ export class DynamicBackground {
         this._windows.clear();
         global.display.disconnectObject(this);
         global.workspace_manager.disconnectObject(this);
+        this._interfaceSettings.disconnectObject(this);
+        this._interfaceSettings = null;
         Main.overview.disconnectObject(this);
 
         for (const [actor, {zones}] of this._targets) {
             actor.disconnectObject(this);
             actor.set_style(null);
+            actor.remove_style_class_name('tideline-light');
             this._clearZones(zones);
         }
         this._targets.clear();

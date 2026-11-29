@@ -13,16 +13,13 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {AppMenu} from 'resource:///org/gnome/shell/ui/appMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-import {parseColor} from './background.js';
 import {previews} from './previews.js';
 import {settingsMenu} from './settingsMenu.js';
 
 const LABEL_SHOW_DELAY = 300;
 const LABEL_ANIMATION_TIME = 150;
-const MAX_INDICATOR_DOTS = 4;
-const WHITE = {red: 255, green: 255, blue: 255};
-// Dots of apps without focus use the dot colour at this opacity.
-const INACTIVE_DOT_OPACITY = 0.5;
+// The tideline breaks into one dash per window, up to this many.
+const MAX_TIDELINE_DASHES = 4;
 const DRAG_TIMEOUT_THRESHOLD = 200;
 const SCROLL_ANIMATION_TIME = 150;
 // Pixels per unit of touchpad scroll delta; a wheel notch moves one button.
@@ -117,7 +114,7 @@ class HoverLabel {
 
 /**
  * One button per application: launches it, focuses/cycles/minimizes its
- * windows, and shows a dot per open window.
+ * windows, and draws a line under the icon with a dash per open window.
  */
 const TaskbarAppButton = GObject.registerClass(
 class TaskbarAppButton extends St.Button {
@@ -151,14 +148,18 @@ class TaskbarAppButton extends St.Button {
         });
         layout.add_child(this._iconBin);
 
-        this._dots = new St.BoxLayout({
-            style_class: 'tideline-dots',
+        // The tideline: a thin line under the icon, broken into a dash per
+        // window, in the accent colour for the focused app and half-white
+        // for the other running ones.
+        this._tideline = new St.BoxLayout({
+            style_class: 'tideline-line',
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.END,
             x_expand: true,
             y_expand: true,
+            visible: false,
         });
-        layout.add_child(this._dots);
+        layout.add_child(this._tideline);
 
         // Running apps show window previews instead of the name label.
         this._label = new HoverLabel(this, app.get_name(),
@@ -204,6 +205,8 @@ class TaskbarAppButton extends St.Button {
 
     setIconSize(size) {
         this._iconBin.set_child(this.app.create_icon_texture(size));
+        // Set in CSS px so it follows the display scale like the icon.
+        this._tideline.set_style(`width: ${size}px;`);
     }
 
     getDragActor() {
@@ -232,17 +235,26 @@ class TaskbarAppButton extends St.Button {
         else
             this.remove_style_pseudo_class('focused');
 
-        const nDots = Math.min(windows.length, MAX_INDICATOR_DOTS);
-        if (this._dots.get_n_children() !== nDots) {
-            this._dots.destroy_all_children();
-            for (let i = 0; i < nDots; i++)
-                this._dots.add_child(new St.Widget({style_class: 'tideline-dot'}));
+        const nDashes = Math.min(windows.length, MAX_TIDELINE_DASHES);
+        if (this._tideline.get_n_children() !== nDashes) {
+            this._tideline.destroy_all_children();
+            // The dashes share the line's width equally.
+            for (let i = 0; i < nDashes; i++) {
+                this._tideline.add_child(new St.Widget({
+                    style_class: 'tideline-dash',
+                    x_expand: true,
+                }));
+            }
         }
+        this._tideline.visible = nDashes > 0;
 
-        const {red, green, blue} = this._taskbar.dotColor;
-        const alpha = this.has_style_pseudo_class('focused') ? 1 : INACTIVE_DOT_OPACITY;
-        for (const dot of this._dots.get_children())
-            dot.set_style(`background-color: rgba(${red}, ${green}, ${blue}, ${alpha});`);
+        const focused = this.has_style_pseudo_class('focused');
+        for (const dash of this._tideline.get_children()) {
+            if (focused)
+                dash.add_style_pseudo_class('focused');
+            else
+                dash.remove_style_pseudo_class('focused');
+        }
 
         const nAll = this.app.get_windows().length;
         this._label.setText(nAll > 1
@@ -505,7 +517,6 @@ class Taskbar extends St.Widget {
 
         this.iconSize = settings.get_int('icon-size');
         this.previewsEnabled = settings.get_boolean('window-previews');
-        this.dotColor = parseColor(settings.get_string('dot-color'), WHITE);
 
         if (showAppsButton && settings.get_boolean('show-apps-button')) {
             this._showApps = new ShowAppsButton(this.iconSize);
@@ -874,7 +885,7 @@ class Taskbar extends St.Widget {
                 this._buttons.set(app, button);
                 this._appBox.insert_child_at_index(button, index);
                 // Window lists change without the app changing state, so
-                // connect per-app to keep the dots accurate.
+                // connect per-app to keep the tidelines accurate.
                 app.connectObject('windows-changed',
                     () => this._queueRedisplay(), this);
             } else if (this._appBox.get_child_at_index(index) !== button) {
