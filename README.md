@@ -42,16 +42,26 @@ It is deliberately **lean**:
 |---|---|
 | Taskbar at the bottom, apps in the middle | ✔ Pinned and running apps, centered |
 | Click an app to switch to it, click again to minimize | ✔ And with several windows, each click moves to the next one |
+| See at a glance which apps are open | ✔ A thin line under each one, in your accent color for the app you're in |
 | Hover an app to peek at its windows | ✔ Live previews, click to switch, × to close |
 | Drag pinned apps into your favorite order | ✔ Drop a running app among the pins to pin it too |
 | Clock and system icons in the bottom-right corner | ✔ Menus open upward, like they should down here |
 | Windows shrink into the taskbar when minimized | ✔ Straight into their own app's button |
 | A taskbar on every monitor | ✔ Extra monitors get just the apps, no clock clutter |
 | "Show hidden icons" when the tray fills up | ✔ A crowded bar tucks the system icons behind an arrow next to the clock, and a long row of apps scrolls instead of spilling over |
+| A light or dark taskbar to match your theme | ✔ Follows GNOME's Dark Style on its own |
 | Your picture, power and sign-out in the Start menu | ✔ A round user button on the far left: edit your profile, suspend, restart, power off or log out |
 | The Start button | Sort of. The app grid button starts things. It just doesn't show ads. |
 
-![Close-up of the taskbar](docs/taskbar.png)
+![Close-up of the taskbar: Text Editor has a blue line split in two for its two windows, Calculator a gray one](docs/taskbar.png)
+
+### A tideline under every open app
+
+Running apps get a thin line under their icon instead of a dot. The app you're
+working in gets your accent color (the one you picked in GNOME's Appearance
+settings), the others a quieter gray. Open more than one window and the line
+breaks into a dash per window, up to four, so you can count them without
+hovering.
 
 ### Previews on hover
 
@@ -80,32 +90,41 @@ or log out, without digging through the system menu.
 
 ![The user menu with Edit Profile, Suspend, Restart, Power Off and Log Out](docs/user-menu.gif)
 
-### Translucent, until it matters
+### Three zones, translucent until it matters
 
-The bar is see-through when your desktop is on show and turns solid as soon as
-a window is maximized, so nothing looks half-finished. Windows tiled to fill
-the screen between them (say, with Tiling Assistant) count too. Pick any color
-you like.
+Out of the box the taskbar is split into three rounded, slightly floating
+**Zones**: your picture and Activities on the left, apps in the middle, clock
+on the right. They're see-through while your desktop is on show. Maximize a
+window and they quietly turn back into one solid bar, because nobody wants to
+see wallpaper peeking out under their spreadsheet. Windows tiled to fill the
+screen between them (say, with Tiling Assistant) count too.
 
-![Translucent bar on top, solid bar with a maximized window below](docs/opacity.png)
+![Translucent zones on top, the solid bar with a maximized window below](docs/opacity.png)
 
-### One bar, or three zones
+### Dark or light, like the rest of GNOME
 
-Prefer something a little more modern? Turn on **Zones** and the bar splits
-into three rounded, slightly floating islands: your picture and Activities on
-the left, apps in the middle, clock on the right. Tweak the roundness, float height, gaps and
-padding to taste. Maximize a window and it quietly turns back into one solid
-bar, because nobody wants to see wallpaper peeking out under their
-spreadsheet.
+Tideline follows GNOME's **Dark Style**. With it on, the taskbar is black with
+white text and icons; switch it off and it turns white with black ones, right
+away, no restart needed. Prefer another color? Pick one for each style.
 
-![The classic single bar on top, Zones below](docs/zones.png)
+![The same desktop with Dark Style on (left) and off (right)](docs/styles.png)
+
+### Prefer a classic bar?
+
+Turn Zones off and Tideline becomes one plain bar along the whole bottom edge,
+just like the taskbar you left behind. It's translucent too, turns solid
+with a maximized window and follows Dark Style the same way.
+
+![The classic single bar with Dark Style on (top) and off (bottom)](docs/classic.png)
 
 ### Out of the way in the Overview
 
 Press the Super key and GNOME's Overview still works the GNOME way. Tideline
 fades to fully transparent so your windows get the spotlight, the Overview
 moves up to make room for it, and the dash that used to live there is hidden
-since the taskbar already does its job.
+since the taskbar already does its job. GNOME also opens the Overview right
+after you log in; if you'd rather start on your desktop, like on Windows, turn
+that off in the settings.
 
 ![The GNOME Overview with Tideline](docs/overview.png)
 
@@ -114,20 +133,22 @@ since the taskbar already does its job.
 Everything has a sensible default, so you can install it and forget about it.
 If you do like to tinker, right-click an empty spot on the taskbar (or the app
 grid button) and choose **Tideline Settings**. Options that come with extra
-knobs keep them folded away until you switch them on.
+knobs keep them folded away until you open them.
 
-- **Appearance:** taskbar height and icon size; background color, translucency
-  (solid with maximized windows) and full transparency in the Overview;
-  **Zones** with adjustable roundness, float height, edge gaps and padding;
-  an optional 1px **Border** with its own color and opacity.
+- **Appearance:** taskbar height and icon size; background colors for the dark
+  and light style, translucency (solid with maximized windows) and full
+  transparency in the Overview; **Zones** (on by default) with adjustable
+  roundness, float height, edge gaps and padding; an optional 1px **Border**
+  with its own colors and opacity.
 - **Taskbar:** the user, Activities and app grid buttons; pinned apps, window
-  previews, windows from the current workspace only and the window dot color;
+  previews and windows from the current workspace only;
   a taskbar on every monitor, optionally with only that monitor's windows;
-  hiding the GNOME dash in the Overview.
+  hiding the GNOME dash in the Overview, and whether the Overview opens after
+  you log in.
 - **About:** the version you're running, plus links to this page, the issue
   tracker and the license.
 
-<img src="docs/settings.gif" alt="Tideline Settings: the Appearance tab with Zones folding open, then the Taskbar and About tabs" width="420">
+<img src="docs/settings.gif" alt="Tideline Settings: the Appearance tab with the Zones options folding open, then the Taskbar and About tabs" width="420">
 
 ## Install
 
