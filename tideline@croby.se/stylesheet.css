@@ -245,3 +245,73 @@
 .tideline-light .tideline-dash:focused {
   background-color: -st-accent-color;
 }
+
+/* Tiling: the snap preview and the popup that fills the free space. Their
+   background, border and roundness come inline from the Tideline settings. */
+.tideline-tile-preview {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.tideline-tiling-popup {
+  spacing: 8px;
+  padding: 12px;
+  color: #ffffff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.tideline-tiling-item {
+  padding: 8px;
+  border: 2px solid transparent;
+  color: #ffffff;
+}
+
+.tideline-tiling-item:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.tideline-tiling-item:selected {
+  border-color: -st-accent-color;
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.tideline-tiling-item-box {
+  spacing: 6px;
+}
+
+.tideline-tiling-item-caption {
+  spacing: 6px;
+}
+
+.tideline-light .tideline-tiling-popup,
+.tideline-light .tideline-tiling-item {
+  color: #000000;
+}
+
+.tideline-light .tideline-tiling-item:hover,
+.tideline-light .tideline-tiling-item:selected {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
+/* The layout picker shown at the top while dragging a window. */
+.tideline-layout-picker {
+  spacing: 10px;
+  padding: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+.tideline-layout-slot {
+  border-radius: 4px;
+  background-color: rgba(255, 255, 255, 0.25);
+}
+
+.tideline-layout-slot:selected {
+  background-color: -st-accent-color;
+}
+
+.tideline-light .tideline-layout-slot {
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.tideline-light .tideline-layout-slot:selected {
+  background-color: -st-accent-color;
+}

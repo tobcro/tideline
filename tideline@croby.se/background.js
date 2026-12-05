@@ -30,6 +30,53 @@ export function parseColor(hex, fallback = BLACK) {
 }
 
 /**
+ * The background and border colours for the current style, as the
+ * preferences set them.
+ *
+ * @param {Gio.Settings} settings - Tideline's settings
+ * @param {boolean} light - whether GNOME's Dark Style is off
+ * @returns {object}
+ */
+export function themeColors(settings, light) {
+    const suffix = light ? '-light' : '';
+    return {
+        background: parseColor(settings.get_string(`background-color${suffix}`),
+            light ? WHITE : BLACK),
+        border: parseColor(settings.get_string(`border-color${suffix}`),
+            light ? BLACK : WHITE),
+        borderOpacity: settings.get_int('border-opacity') / 100,
+        showBorder: settings.get_boolean('border'),
+    };
+}
+
+/**
+ * Inline style for a surface drawn like the bar, e.g. the tiling preview:
+ * the background colour at the given opacity, rounded corners, and the
+ * border when it is on. Without a border, accentOutline outlines it in the
+ * GNOME accent colour instead.
+ *
+ * @param {Gio.Settings} settings - Tideline's settings
+ * @param {object} params
+ * @param {boolean} params.light - whether GNOME's Dark Style is off
+ * @param {number} params.opacity - background opacity, 0 to 1
+ * @param {number} params.radius - corner radius in pixels
+ * @param {boolean} params.accentOutline - outline in the accent colour
+ * @returns {string}
+ */
+export function surfaceStyle(settings, {light, opacity, radius, accentOutline = false}) {
+    const {background, border, borderOpacity, showBorder} = themeColors(settings, light);
+    let style = `background-color: rgba(${background.red}, ${background.green}, ` +
+        `${background.blue}, ${opacity}); border-radius: ${radius}px;`;
+    if (showBorder) {
+        style += ` border: 1px solid rgba(${border.red}, ${border.green}, ` +
+            `${border.blue}, ${borderOpacity});`;
+    } else if (accentOutline) {
+        style += ' border: 2px solid -st-accent-color;';
+    }
+    return style;
+}
+
+/**
  * Paints the taskbar backgrounds so they can fade between a translucent and
  * a solid colour depending on whether a maximized window is on the same
  * monitor (or windows tiled to fill it). The primary taskbar's background is drawn on the panel box;
@@ -58,6 +105,7 @@ export class DynamicBackground {
         }, this);
         this._loadColors();
         this._borderOpacity = settings.get_int('border-opacity') / 100;
+        // Tiled windows sit this far apart (see tiling.js).
         this._windows = new Set();
         this._inOverview = Main.overview.visible;
         this._zones = settings.get_boolean('zones');
@@ -107,11 +155,9 @@ export class DynamicBackground {
     _loadColors() {
         // 'default' means no preference, which GNOME shows as light.
         this._light = this._interfaceSettings.get_string('color-scheme') !== 'prefer-dark';
-        const suffix = this._light ? '-light' : '';
-        this._color = parseColor(this._settings.get_string(`background-color${suffix}`),
-            this._light ? WHITE : BLACK);
-        this._borderColor = parseColor(this._settings.get_string(`border-color${suffix}`),
-            this._light ? BLACK : WHITE);
+        const colors = themeColors(this._settings, this._light);
+        this._color = colors.background;
+        this._borderColor = colors.border;
     }
 
     /**

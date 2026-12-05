@@ -120,5 +120,67 @@
       <summary>Open the overview after logging in, as GNOME does</summary>
       <description>When off, you start on the desktop instead.</description>
     </key>
+    <key name="tiling" type="b">
+      <default>true</default>
+      <summary>Tile windows by dragging them to an edge or corner, or with Super + arrow keys</summary>
+      <description>Stays inactive while Ubuntu Tiling Assistant is on. Gaps between tiled windows follow zone-gap.</description>
+    </key>
+    <key name="tiling-popup" type="b">
+      <default>true</default>
+      <summary>After tiling a window, offer other windows for the space left free</summary>
+    </key>
+    <key name="tiling-layouts" type="b">
+      <default>true</default>
+      <summary>Show window layouts at the top of the screen while dragging a window</summary>
+    </key>
+    <key name="tiling-groups" type="b">
+      <default>true</default>
+      <summary>Raise windows tiled together as a group</summary>
+    </key>
+    <key name="tiling-overridden" type="a{sv}">
+      <default>{}</default>
+      <summary>GNOME settings Tideline's tiling switched off, to restore later</summary>
+      <description>Internal. Keys are schema/key, values the user's own value or nothing for the default.</description>
+    </key>
+    <key name="tiling-left-half" type="as">
+      <default>['&lt;Super&gt;Left', '&lt;Super&gt;KP_4']</default>
+      <summary>Tile the window to the left half</summary>
+    </key>
+    <key name="tiling-right-half" type="as">
+      <default>['&lt;Super&gt;Right', '&lt;Super&gt;KP_6']</default>
+      <summary>Tile the window to the right half</summary>
+    </key>
+    <key name="tiling-top-half" type="as">
+      <default>['&lt;Super&gt;KP_8']</default>
+      <summary>Tile the window to the top half</summary>
+    </key>
+    <key name="tiling-bottom-half" type="as">
+      <default>['&lt;Super&gt;KP_2']</default>
+      <summary>Tile the window to the bottom half</summary>
+    </key>
+    <key name="tiling-topleft-quarter" type="as">
+      <default>['&lt;Super&gt;KP_7']</default>
+      <summary>Tile the window to the top-left quarter</summary>
+    </key>
+    <key name="tiling-topright-quarter" type="as">
+      <default>['&lt;Super&gt;KP_9']</default>
+      <summary>Tile the window to the top-right quarter</summary>
+    </key>
+    <key name="tiling-bottomleft-quarter" type="as">
+      <default>['&lt;Super&gt;KP_1']</default>
+      <summary>Tile the window to the bottom-left quarter</summary>
+    </key>
+    <key name="tiling-bottomright-quarter" type="as">
+      <default>['&lt;Super&gt;KP_3']</default>
+      <summary>Tile the window to the bottom-right quarter</summary>
+    </key>
+    <key name="tiling-maximize" type="as">
+      <default>['&lt;Super&gt;Up', '&lt;Super&gt;KP_5']</default>
+      <summary>Maximize the window, or restore it</summary>
+    </key>
+    <key name="tiling-restore" type="as">
+      <default>['&lt;Super&gt;Down']</default>
+      <summary>Restore a tiled or maximized window</summary>
+    </key>
   </schema>
 </schemalist>

@@ -1,11 +1,16 @@
 import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 const DEVELOPER = 'Tobias';
+const TILING_ASSISTANTS = [
+    'tiling-assistant@ubuntu.com',
+    'tiling-assistant@leleat-on-github',
+];
 const LICENSE_URL = 'https://www.gnu.org/licenses/old-licenses/gpl-2.0.html';
 
 // The version pill on the About page, styled like the one in Adw.AboutDialog.
@@ -26,6 +31,7 @@ export default class TidelinePreferences extends ExtensionPreferences {
 
         window.add(this._appearancePage(settings));
         window.add(this._taskbarPage(settings));
+        window.add(this._tilingPage(settings));
         window.add(this._aboutPage(window));
 
         // The preferences process outlives the window, so take the style
@@ -125,6 +131,93 @@ export default class TidelinePreferences extends ExtensionPreferences {
             _('Open after logging in'), _('Turn off to start on the desktop')));
 
         return page;
+    }
+
+    _tilingPage(settings) {
+        const page = new Adw.PreferencesPage({
+            title: _('Tiling'),
+            icon_name: 'view-grid-symbolic',
+        });
+
+        // Tideline never turns another extension off by itself; it waits
+        // and offers a button, so the choice stays with you.
+        const conflict = new Adw.PreferencesGroup();
+        page.add(conflict);
+        const assistant = new Adw.ActionRow({
+            title: _('Tiling Assistant is on'),
+            subtitle: _("Tideline's tiling waits until it is turned off"),
+        });
+        assistant.add_prefix(new Gtk.Image({icon_name: 'dialog-information-symbolic'}));
+        const turnOff = new Gtk.Button({
+            label: _('Turn Off'),
+            valign: Gtk.Align.CENTER,
+        });
+        turnOff.connect('clicked', () => {
+            for (const uuid of this._enabledTilingAssistants()) {
+                Gio.DBus.session.call('org.gnome.Shell', '/org/gnome/Shell',
+                    'org.gnome.Shell.Extensions', 'DisableExtension',
+                    new GLib.Variant('(s)', [uuid]), null,
+                    Gio.DBusCallFlags.NONE, -1, null, null);
+            }
+        });
+        assistant.add_suffix(turnOff);
+        conflict.add(assistant);
+
+        const shell = new Gio.Settings({schema_id: 'org.gnome.shell'});
+        const syncConflict = () => {
+            conflict.visible = this._enabledTilingAssistants(shell).length > 0;
+        };
+        shell.connect('changed::enabled-extensions', syncConflict);
+        shell.connect('changed::disabled-extensions', syncConflict);
+        shell.connect('changed::disable-user-extensions', syncConflict);
+        syncConflict();
+
+        const tiling = new Adw.PreferencesGroup({
+            title: _('Tiling'),
+            description: _('Drag a window to an edge or corner, or press Super with the arrow keys or the numpad'),
+        });
+        page.add(tiling);
+        const enable = this._switchRow(settings, 'tiling', _('Tile windows'),
+            _('Replaces the tiling built into GNOME'));
+        tiling.add(enable);
+
+        const options = new Adw.PreferencesGroup({title: _('Tiled Windows')});
+        page.add(options);
+        options.add(this._switchRow(settings, 'tiling-layouts', _('Layouts while dragging'),
+            _('Drag a window to the top middle of the screen and drop it on a layout')));
+        options.add(this._switchRow(settings, 'tiling-popup', _('Fill the free space'),
+            _('After tiling, pick another window for the space left over')));
+        options.add(this._switchRow(settings, 'tiling-groups', _('Raise together'),
+            _('Focusing one tiled window brings up the windows tiled next to it')));
+        const gap = this._spinRow(settings, 'zone-gap', _('Gap between windows (px)'), 0, 64, 1);
+        gap.subtitle = _('Shared with the Zones gap to screen edges');
+        options.add(gap);
+        settings.bind('tiling', options, 'sensitive', Gio.SettingsBindFlags.GET);
+
+        const keys = new Adw.PreferencesGroup({title: _('Shortcuts')});
+        page.add(keys);
+        for (const [title, accel] of [
+            [_('Left or right half'), _('Super + Left or Right')],
+            [_('Maximize'), _('Super + Up')],
+            [_('Restore'), _('Super + Down')],
+            [_('Halves and quarters'), _('Super + numpad 1 to 9')],
+        ]) {
+            const row = new Adw.ActionRow({title});
+            row.add_suffix(new Gtk.Label({label: accel, css_classes: ['dim-label']}));
+            keys.add(row);
+        }
+        settings.bind('tiling', keys, 'sensitive', Gio.SettingsBindFlags.GET);
+
+        return page;
+    }
+
+    _enabledTilingAssistants(shell = new Gio.Settings({schema_id: 'org.gnome.shell'})) {
+        if (shell.get_boolean('disable-user-extensions'))
+            return [];
+        const enabled = shell.get_strv('enabled-extensions');
+        const disabled = shell.get_strv('disabled-extensions');
+        return TILING_ASSISTANTS.filter(uuid =>
+            enabled.includes(uuid) && !disabled.includes(uuid));
     }
 
     _aboutPage(window) {

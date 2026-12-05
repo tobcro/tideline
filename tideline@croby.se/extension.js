@@ -11,6 +11,7 @@ import {previews} from './previews.js';
 import {SecondaryBar} from './secondaryBar.js';
 import {settingsMenu} from './settingsMenu.js';
 import {Taskbar} from './taskbar.js';
+import {TilingManager} from './tiling.js';
 import {UserMenuButton} from './userMenu.js';
 import {ZoneOverflow} from './zoneOverflow.js';
 
@@ -26,8 +27,13 @@ export default class TidelineExtension extends Extension {
         this._injections = new InjectionManager();
         this._skipStartupOverview();
         this._setup();
+        // Tiling looks after its own settings and keeps its tiles while the
+        // bar is rebuilt.
+        this._tiling = new TilingManager(this._settings);
 
-        this._settings.connectObject('changed', () => {
+        this._settings.connectObject('changed', (_settings, key) => {
+            if (key.startsWith('tiling'))
+                return;
             this._teardown();
             this._setup();
         }, this);
@@ -37,6 +43,8 @@ export default class TidelineExtension extends Extension {
 
     disable() {
         this._settings.disconnectObject(this);
+        this._tiling?.destroy();
+        this._tiling = null;
         if (this._startupOverviewHandle)
             Main.layoutManager.disconnectObject(this._startupOverviewHandle);
         this._startupOverviewHandle = null;
