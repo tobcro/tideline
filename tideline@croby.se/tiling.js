@@ -6,9 +6,9 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
-import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
 
 import {surfaceStyle} from './background.js';
+import {otherExtensionWanted} from './handoff.js';
 import {LAYOUTS, LayoutPicker, slotRect} from './layoutPicker.js';
 import {TilingPopup} from './tilingPopup.js';
 
@@ -81,28 +81,6 @@ const sameRect = (a, b) => a && b &&
 const intersects = (a, b) =>
     a.x < right(b) && b.x < right(a) && a.y < bottom(b) && b.y < bottom(a);
 
-/**
- * Whether Ubuntu's Tiling Assistant is on or about to be. During startup it
- * may not have loaded yet, so its place in the enabled list counts too.
- *
- * @returns {boolean}
- */
-export function tilingAssistantWanted() {
-    const manager = Main.extensionManager;
-    const wanted = manager._getEnabledExtensions?.() ?? [];
-    return TILING_ASSISTANTS.some(uuid => {
-        const extension = manager.lookup(uuid);
-        // GNOME announces DEACTIVATING before calling disable(), which then
-        // puts back GNOME's tiling; take over only once that has happened.
-        if (extension) {
-            return extension.enabled ||
-                extension.state === ExtensionState.ACTIVE ||
-                extension.state === ExtensionState.DEACTIVATING;
-        }
-        return Main.layoutManager._startingUp && wanted.includes(uuid);
-    });
-}
-
 export class TilingManager {
     constructor(settings) {
         this._settings = settings;
@@ -126,7 +104,7 @@ export class TilingManager {
     }
 
     _sync() {
-        const active = this._settings.get_boolean('tiling') && !tilingAssistantWanted();
+        const active = this._settings.get_boolean('tiling') && !otherExtensionWanted(TILING_ASSISTANTS);
         if (active === this._active) {
             // Overrides left behind by a crash while Tiling Assistant was off.
             if (!active)

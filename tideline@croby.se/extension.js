@@ -3,9 +3,11 @@ import Meta from 'gi://Meta';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
 
+import {AppIndicatorHost} from './appIndicators.js';
 import {DynamicBackground} from './background.js';
 import {previews} from './previews.js';
 import {SecondaryBar} from './secondaryBar.js';
@@ -30,9 +32,11 @@ export default class TidelineExtension extends Extension {
         // Tiling looks after its own settings and keeps its tiles while the
         // bar is rebuilt.
         this._tiling = new TilingManager(this._settings);
+        // App indicators stay put too; their buttons live in the panel.
+        this._appIndicators = new AppIndicatorHost(this._settings);
 
         this._settings.connectObject('changed', (_settings, key) => {
-            if (key.startsWith('tiling'))
+            if (key.startsWith('tiling') || key === 'app-indicators')
                 return;
             this._teardown();
             this._setup();
@@ -43,6 +47,8 @@ export default class TidelineExtension extends Extension {
 
     disable() {
         this._settings.disconnectObject(this);
+        this._appIndicators?.destroy();
+        this._appIndicators = null;
         this._tiling?.destroy();
         this._tiling = null;
         if (this._startupOverviewHandle)
@@ -88,6 +94,7 @@ export default class TidelineExtension extends Extension {
         this._movePanelToBottom();
         this._setupActivities();
         this._setupClock();
+        this._setupTray();
 
         this._taskbar = new Taskbar(this._settings);
         panel._centerBox.insert_child_at_index(this._taskbar, 0);
@@ -163,6 +170,7 @@ export default class TidelineExtension extends Extension {
 
         this._userMenu?.destroy();
         this._userMenu = null;
+        this._restoreTray();
         this._restoreClock();
         panel.statusArea.activities?.container.show();
         this._restoreOverviewDash();
@@ -269,6 +277,32 @@ export default class TidelineExtension extends Extension {
         // At the very start of the left zone, before Activities.
         this._userMenu = new UserMenuButton(this._settings);
         Main.panel.addToStatusArea('tideline-user-menu', this._userMenu, 0, 'left');
+    }
+
+    // Icons from apps and other extensions sit close together in the right
+    // zone, like tray icons on Windows. The system menu and the clock keep
+    // their roomier padding, which also sets them apart.
+    _setupTray() {
+        const rightBox = Main.panel._rightBox;
+        rightBox.connectObject('child-added', (_box, child) => this._styleTrayButton(child), this);
+        for (const child of rightBox.get_children())
+            this._styleTrayButton(child);
+    }
+
+    _styleTrayButton(container) {
+        const {quickSettings, dateMenu} = Main.panel.statusArea;
+        const button = container.child;
+        if (!(button instanceof PanelMenu.Button) ||
+            button === quickSettings || button === dateMenu)
+            return;
+        button.add_style_class_name('tideline-tray-button');
+    }
+
+    _restoreTray() {
+        const rightBox = Main.panel._rightBox;
+        rightBox.disconnectObject(this);
+        for (const container of rightBox.get_children())
+            container.child?.remove_style_class_name?.('tideline-tray-button');
     }
 
     _setupClock() {

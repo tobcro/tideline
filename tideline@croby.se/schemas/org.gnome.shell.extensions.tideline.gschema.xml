@@ -120,6 +120,11 @@
       <summary>Open the overview after logging in, as GNOME does</summary>
       <description>When off, you start on the desktop instead.</description>
     </key>
+    <key name="app-indicators" type="b">
+      <default>true</default>
+      <summary>Show app indicators (tray icons) next to the system menu</summary>
+      <description>Stays inactive while Ubuntu AppIndicators is on.</description>
+    </key>
     <key name="tiling" type="b">
       <default>true</default>
       <summary>Tile windows by dragging them to an edge or corner, or with Super + arrow keys</summary>

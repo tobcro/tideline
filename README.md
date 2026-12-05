@@ -48,6 +48,7 @@ It is deliberately **lean**:
 | Clock and system icons in the bottom-right corner | ✔ Menus open upward, like they should down here |
 | Windows shrink into the taskbar when minimized | ✔ Straight into their own app's button |
 | A taskbar on every monitor | ✔ Extra monitors get just the apps, no clock clutter |
+| Tray icons for apps like Discord, Steam or Nextcloud | ✔ Right next to the system menu, click to open the app, right-click for its menu |
 | "Show hidden icons" when the tray fills up | ✔ A crowded bar tucks the system icons behind an arrow next to the clock, and a long row of apps scrolls instead of spilling over |
 | Snap windows to halves and corners, then pick what goes next to them | ✔ Drag to an edge or press Super + arrows, and Tideline offers your other windows for the space left |
 | A light or dark taskbar to match your theme | ✔ Follows GNOME's Dark Style on its own |
@@ -82,6 +83,15 @@ use the arrows at its ends or your mouse wheel. The app you switch to always
 scrolls into view.
 
 ![A crowded taskbar folding the tray behind an arrow and scrolling its apps](docs/overflow.gif)
+
+### Tray icons for your apps
+
+Apps that live in the tray on Windows, like Discord, Steam, Nextcloud or
+Dropbox, get their icon in the right zone too, just left of the system menu.
+Click one to open the app, right-click it for its menu, the way you're used
+to. This replaces the AppIndicators extension that comes with Ubuntu. If that
+one is still on, Tideline leaves the icons to it; the Taskbar tab in the
+settings tells you and has a button to turn it off.
 
 ### You, and the power button
 
@@ -170,6 +180,7 @@ knobs keep them folded away until you open them.
   with its own colors and opacity.
 - **Taskbar:** the user, Activities and app grid buttons; pinned apps, window
   previews and windows from the current workspace only;
+  app indicators (tray icons) next to the system menu;
   a taskbar on every monitor, optionally with only that monitor's windows;
   hiding the GNOME dash in the Overview, and whether the Overview opens after
   you log in.
@@ -213,6 +224,13 @@ Tiling tab in the settings has a button for this too):
 
 ```bash
 gnome-extensions disable tiling-assistant@ubuntu.com
+```
+
+The same goes for Ubuntu AppIndicators, since Tideline shows your apps' tray
+icons itself (the Taskbar tab in the settings can turn it off for you too):
+
+```bash
+gnome-extensions disable ubuntu-appindicators@ubuntu.com
 ```
 
 Then turn Tideline on:

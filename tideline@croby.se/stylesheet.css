@@ -123,6 +123,12 @@
   background-color: rgba(255, 255, 255, 0.2);
 }
 
+/* Tray icons sit close together, like on Windows. */
+#panel .panel-button.tideline-tray-button {
+  -natural-hpadding: 2px;
+  -minimum-hpadding: 2px;
+}
+
 /* The user button's picture, or the default avatar, as a circle. */
 .tideline-user-button {
   -natural-hpadding: 6px;

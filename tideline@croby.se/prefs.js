@@ -11,6 +11,10 @@ const TILING_ASSISTANTS = [
     'tiling-assistant@ubuntu.com',
     'tiling-assistant@leleat-on-github',
 ];
+const APP_INDICATOR_EXTENSIONS = [
+    'ubuntu-appindicators@ubuntu.com',
+    'appindicatorsupport@rgcjonas.gmail.com',
+];
 const LICENSE_URL = 'https://www.gnu.org/licenses/old-licenses/gpl-2.0.html';
 
 // The version pill on the About page, styled like the one in Adw.AboutDialog.
@@ -115,6 +119,14 @@ export default class TidelinePreferences extends ExtensionPreferences {
         apps.add(this._switchRow(settings, 'isolate-workspaces',
             _('Only windows on the current workspace')));
 
+        page.add(this._conflictGroup(APP_INDICATOR_EXTENSIONS,
+            _('Ubuntu AppIndicators is on'),
+            _("Tideline's app indicators wait until it is turned off")));
+        const tray = new Adw.PreferencesGroup({title: _('System Tray')});
+        page.add(tray);
+        tray.add(this._switchRow(settings, 'app-indicators', _('App indicators'),
+            _('Icons from apps like Discord, Steam or Nextcloud, next to the system menu')));
+
         const monitors = new Adw.PreferencesGroup({title: _('Multiple Monitors')});
         page.add(monitors);
         const multi = this._expanderRow(settings, 'multi-monitor',
@@ -139,38 +151,8 @@ export default class TidelinePreferences extends ExtensionPreferences {
             icon_name: 'view-grid-symbolic',
         });
 
-        // Tideline never turns another extension off by itself; it waits
-        // and offers a button, so the choice stays with you.
-        const conflict = new Adw.PreferencesGroup();
-        page.add(conflict);
-        const assistant = new Adw.ActionRow({
-            title: _('Tiling Assistant is on'),
-            subtitle: _("Tideline's tiling waits until it is turned off"),
-        });
-        assistant.add_prefix(new Gtk.Image({icon_name: 'dialog-information-symbolic'}));
-        const turnOff = new Gtk.Button({
-            label: _('Turn Off'),
-            valign: Gtk.Align.CENTER,
-        });
-        turnOff.connect('clicked', () => {
-            for (const uuid of this._enabledTilingAssistants()) {
-                Gio.DBus.session.call('org.gnome.Shell', '/org/gnome/Shell',
-                    'org.gnome.Shell.Extensions', 'DisableExtension',
-                    new GLib.Variant('(s)', [uuid]), null,
-                    Gio.DBusCallFlags.NONE, -1, null, null);
-            }
-        });
-        assistant.add_suffix(turnOff);
-        conflict.add(assistant);
-
-        const shell = new Gio.Settings({schema_id: 'org.gnome.shell'});
-        const syncConflict = () => {
-            conflict.visible = this._enabledTilingAssistants(shell).length > 0;
-        };
-        shell.connect('changed::enabled-extensions', syncConflict);
-        shell.connect('changed::disabled-extensions', syncConflict);
-        shell.connect('changed::disable-user-extensions', syncConflict);
-        syncConflict();
+        page.add(this._conflictGroup(TILING_ASSISTANTS, _('Tiling Assistant is on'),
+            _("Tideline's tiling waits until it is turned off")));
 
         const tiling = new Adw.PreferencesGroup({
             title: _('Tiling'),
@@ -211,13 +193,42 @@ export default class TidelinePreferences extends ExtensionPreferences {
         return page;
     }
 
-    _enabledTilingAssistants(shell = new Gio.Settings({schema_id: 'org.gnome.shell'})) {
-        if (shell.get_boolean('disable-user-extensions'))
-            return [];
-        const enabled = shell.get_strv('enabled-extensions');
-        const disabled = shell.get_strv('disabled-extensions');
-        return TILING_ASSISTANTS.filter(uuid =>
-            enabled.includes(uuid) && !disabled.includes(uuid));
+    // Tideline never turns another extension off by itself; it waits and
+    // offers a button, so the choice stays with you.
+    _conflictGroup(uuids, title, subtitle) {
+        const group = new Adw.PreferencesGroup();
+        const row = new Adw.ActionRow({title, subtitle});
+        row.add_prefix(new Gtk.Image({icon_name: 'dialog-information-symbolic'}));
+        const turnOff = new Gtk.Button({
+            label: _('Turn Off'),
+            valign: Gtk.Align.CENTER,
+        });
+        const shell = new Gio.Settings({schema_id: 'org.gnome.shell'});
+        const enabled = () => {
+            if (shell.get_boolean('disable-user-extensions'))
+                return [];
+            const on = shell.get_strv('enabled-extensions');
+            const off = shell.get_strv('disabled-extensions');
+            return uuids.filter(uuid => on.includes(uuid) && !off.includes(uuid));
+        };
+        turnOff.connect('clicked', () => {
+            for (const uuid of enabled()) {
+                Gio.DBus.session.call('org.gnome.Shell', '/org/gnome/Shell',
+                    'org.gnome.Shell.Extensions', 'DisableExtension',
+                    new GLib.Variant('(s)', [uuid]), null,
+                    Gio.DBusCallFlags.NONE, -1, null, null);
+            }
+        });
+        row.add_suffix(turnOff);
+        group.add(row);
+
+        const sync = () => {
+            group.visible = enabled().length > 0;
+        };
+        for (const key of ['enabled-extensions', 'disabled-extensions', 'disable-user-extensions'])
+            shell.connect(`changed::${key}`, sync);
+        sync();
+        return group;
     }
 
     _aboutPage(window) {
