@@ -438,13 +438,15 @@ export class TilingManager {
             return;
 
         if (action === 'maximize') {
-            if (window.is_maximized()) {
+            // Fill the screen with the same gaps as the maximize layout in
+            // the picker; the shortcut again puts the window back.
+            const full = this._workArea(window.get_monitor());
+            if (window.is_maximized())
                 window.unmaximize();
-            } else {
-                // GNOME restores a maximized window to where it was, so a
-                // tiled window comes back tiled.
-                window.maximize();
-            }
+            else if (sameRect(tiles.get(window)?.rect, full))
+                this.untile(window);
+            else
+                this.tile(window, full, {popup: false});
             return;
         }
 
@@ -586,12 +588,11 @@ export class TilingManager {
         }
 
         drag.layout = slot;
-        const maximize = kind === 'maximize';
         if (slot)
             drag.tileRect = slotRect(LAYOUTS[slot.layoutIndex][slot.slotIndex], wa);
         else
-            drag.tileRect = maximize ? wa : this._tileRect(kind, wa);
-        this._showPreview(window, maximize ? wa : this._withGaps(drag.tileRect, wa));
+            drag.tileRect = kind === 'maximize' ? wa : this._tileRect(kind, wa);
+        this._showPreview(window, this._withGaps(drag.tileRect, wa));
 
         // Holding at the top edge switches from maximize to the top half.
         if (kind === 'maximize') {
@@ -617,7 +618,8 @@ export class TilingManager {
             window.move_to_monitor(monitor);
 
         if (kind === 'maximize') {
-            window.maximize();
+            // With gaps, like the maximize layout and Super + Up.
+            this.tile(window, tileRect, {popup: false});
         } else if (layout) {
             // Offer windows for the layout's other slots next.
             const wa = this._workArea(monitor);
