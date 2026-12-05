@@ -201,11 +201,21 @@ Or build it from a clone of this repository:
 
 On Wayland, log out and back in so GNOME Shell sees the new extension. Then turn
 off Ubuntu Dock (or Dash to Dock), because two docks at the bottom is one dock
-too many, and turn Tideline on:
+too many:
 
 ```bash
 gnome-extensions disable ubuntu-dock@ubuntu.com
 ```
+
+Tideline does its own tiling too, so turn off Ubuntu's Tiling Assistant as
+well. Until you do, Tideline's tiling waits and leaves the job to it (the
+Tiling tab in the settings has a button for this too):
+
+```bash
+gnome-extensions disable tiling-assistant@ubuntu.com
+```
+
+Then turn Tideline on:
 
 ```bash
 gnome-extensions enable tideline@croby.se
