@@ -34,7 +34,7 @@ It is deliberately **lean**:
 
 - No Start menu clone, no widgets panel, no weather you didn't ask for.
 - No theme that turns GNOME into Windows 95 (as tempting as that is).
-- No forty pages of settings. Three tidy tabs, sensible defaults, done.
+- No forty pages of settings. Four tidy tabs, sensible defaults, done.
 
 ## What you get
 
@@ -49,6 +49,7 @@ It is deliberately **lean**:
 | Windows shrink into the taskbar when minimized | ✔ Straight into their own app's button |
 | A taskbar on every monitor | ✔ Extra monitors get just the apps, no clock clutter |
 | "Show hidden icons" when the tray fills up | ✔ A crowded bar tucks the system icons behind an arrow next to the clock, and a long row of apps scrolls instead of spilling over |
+| Snap windows to halves and corners, then pick what goes next to them | ✔ Drag to an edge or press Super + arrows, and Tideline offers your other windows for the space left |
 | A light or dark taskbar to match your theme | ✔ Follows GNOME's Dark Style on its own |
 | Your picture, power and sign-out in the Start menu | ✔ A round user button on the far left: edit your profile, suspend, restart, power off or log out |
 | The Start button | Sort of. The app grid button starts things. It just doesn't show ads. |
@@ -96,8 +97,8 @@ Out of the box the taskbar is split into three rounded, slightly floating
 **Zones**: your picture and Activities on the left, apps in the middle, clock
 on the right. They're see-through while your desktop is on show. Maximize a
 window and they quietly turn back into one solid bar, because nobody wants to
-see wallpaper peeking out under their spreadsheet. Windows tiled to fill the
-screen between them (say, with Tiling Assistant) count too.
+see wallpaper peeking out under their spreadsheet. Windows tiled edge to edge,
+covering the whole screen without gaps, count too.
 
 ![Translucent zones on top, the solid bar with a maximized window below](docs/opacity.png)
 
@@ -116,6 +117,33 @@ just like the taskbar you left behind. It's translucent too, turns solid
 with a maximized window and follows Dark Style the same way.
 
 ![The classic single bar with Dark Style on (top) and off (bottom)](docs/classic.png)
+
+### Snap windows side by side
+
+Drag a window to the left or right edge to give it half the screen, or into a
+corner for a quarter. Drag it to the top to maximize it; hold it there a moment
+for the top half instead. A preview in Tideline's own colors shows where it
+will land. The keyboard works too: Super + Left or Right for the halves, Super
++ Up to maximize, Super + Down to restore, and the numpad with Super for every
+half and quarter.
+
+Want thirds, or one big window with two small ones? Drag a window to the top
+middle of the screen and a row of layouts drops down, like Snap Layouts on
+Windows 11, as tall as your taskbar. Move onto a spot in one of them and let
+go; the big one in the middle fills the screen, gaps included.
+
+![The layout picker at the top of the screen with the maximize layout in the middle highlighted](docs/layouts.png)
+
+Then, like Snap Assist on Windows, Tideline offers your other windows for the
+space that's left, one spot of the layout at a time: click one or pick it with the arrow keys and Enter. Windows
+tiled together come to the front together, and dragging the edge between two
+of them resizes both. The gap between them is the same as around the Zones.
+
+This replaces the Tiling Assistant that comes with Ubuntu. If that one is still
+on, Tideline's tiling waits; the Tiling tab in the settings tells you and has a
+button to turn it off.
+
+![Tideline's tiling popup offering Calculator for the free half next to Text Editor](docs/tiling.png)
 
 ### Out of the way in the Overview
 
@@ -145,6 +173,10 @@ knobs keep them folded away until you open them.
   a taskbar on every monitor, optionally with only that monitor's windows;
   hiding the GNOME dash in the Overview, and whether the Overview opens after
   you log in.
+- **Tiling:** snapping windows to halves and quarters, layouts while dragging,
+  filling the free space
+  with another window, raising tiled windows together and the gap between
+  them.
 - **About:** the version you're running, plus links to this page, the issue
   tracker and the license.
 
