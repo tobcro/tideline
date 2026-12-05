@@ -180,7 +180,7 @@ knobs keep them folded away until you open them.
 - **About:** the version you're running, plus links to this page, the issue
   tracker and the license.
 
-<img src="docs/settings.gif" alt="Tideline Settings: the Appearance tab with the Zones options folding open, then the Taskbar and About tabs" width="420">
+<img src="docs/settings.gif" alt="Tideline Settings: the Appearance tab with the Zones options folding open, then the Taskbar, Tiling and About tabs" width="420">
 
 ## Install
 
