@@ -90,7 +90,8 @@ export default class TidelinePreferences extends ExtensionPreferences {
             zones.add_row(this._spinRow(settings, key, title, 0, upper, 1));
         style.add(zones);
         const border = this._expanderRow(settings, 'border', _('Border'),
-            _('A 1px outline around the taskbar, or around each zone'));
+            _('An outline around the taskbar or each zone, and around windows picked for tiling'));
+        border.add_row(this._widthRow(settings));
         border.add_row(this._colorRow(settings, 'border-color', _('Color in dark style')));
         border.add_row(this._colorRow(settings, 'border-color-light', _('Color in light style')));
         border.add_row(this._spinRow(settings, 'border-opacity', _('Opacity (%)'), 0, 100));
@@ -312,6 +313,23 @@ export default class TidelinePreferences extends ExtensionPreferences {
     _expanderRow(settings, key, title, subtitle) {
         const row = new Adw.ExpanderRow({title, subtitle, show_enable_switch: true});
         settings.bind(key, row, 'enable-expansion', Gio.SettingsBindFlags.DEFAULT);
+        return row;
+    }
+
+    _widthRow(settings) {
+        const row = new Adw.ComboRow({
+            title: _('Thickness'),
+            model: Gtk.StringList.new([_('Thin (1 px)'), _('Thick (2 px)')]),
+        });
+        const sync = () => {
+            row.selected = settings.get_int('border-width') - 1;
+        };
+        sync();
+        settings.connect('changed::border-width', sync);
+        row.connect('notify::selected', () => {
+            if (settings.get_int('border-width') !== row.selected + 1)
+                settings.set_int('border-width', row.selected + 1);
+        });
         return row;
     }
 

@@ -89,7 +89,8 @@ export default class TidelineExtension extends Extension {
         const classicBorder = this._settings.get_boolean('border') &&
             !this._settings.get_boolean('zones');
         // Not an inline style: the overview resets Main.panel.style.
-        panel.set_height(this._settings.get_int('panel-height') - (classicBorder ? 2 : 0));
+        const borderWidth = classicBorder ? this._settings.get_int('border-width') : 0;
+        panel.set_height(this._settings.get_int('panel-height') - 2 * borderWidth);
 
         this._movePanelToBottom();
         this._setupActivities();

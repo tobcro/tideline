@@ -42,7 +42,7 @@ It is deliberately **lean**:
 |---|---|
 | Taskbar at the bottom, apps in the middle | ✔ Pinned and running apps, centered |
 | Click an app to switch to it, click again to minimize | ✔ And with several windows, each click moves to the next one |
-| See at a glance which apps are open | ✔ A thin line under each one, in your accent color for the app you're in |
+| See at a glance which apps are open | ✔ A thin line under each one, and a glow in your accent color behind the app you're in |
 | Hover an app to peek at its windows | ✔ Live previews, click to switch, × to close |
 | Drag pinned apps into your favorite order | ✔ Drop a running app among the pins to pin it too |
 | Clock and system icons in the bottom-right corner | ✔ Menus open upward, like they should down here |
@@ -55,14 +55,16 @@ It is deliberately **lean**:
 | Your picture, power and sign-out in the Start menu | ✔ A round user button on the far left: edit your profile, suspend, restart, power off or log out |
 | The Start button | Sort of. The app grid button starts things. It just doesn't show ads. |
 
-![Close-up of the taskbar: Text Editor has a blue line split in two for its two windows, Calculator a gray one](docs/taskbar.png)
+![Close-up of the taskbar: Text Editor glows blue with a white line split in two for its two windows, Calculator has a gray line](docs/taskbar.png)
 
 ### A tideline under every open app
 
 Running apps get a thin line under their icon instead of a dot. The app you're
-working in gets your accent color (the one you picked in GNOME's Appearance
-settings), the others a quieter gray. Open more than one window and the line
-breaks into a dash per window, up to four, so you can count them without
+working in also glows in your accent color (the one you picked in GNOME's
+Appearance settings), strongest at the bottom and fading out towards the top,
+and its line turns white; the others keep a quieter gray. Hover any app and a
+soft white glow shows where you're pointing. Open more than one window and the
+line breaks into a dash per window, up to four, so you can count them without
 hovering.
 
 ### Previews on hover
@@ -92,6 +94,8 @@ Click one to open the app, right-click it for its menu, the way you're used
 to. This replaces the AppIndicators extension that comes with Ubuntu. If that
 one is still on, Tideline leaves the icons to it; the Taskbar tab in the
 settings tells you and has a button to turn it off.
+
+![A tray icon's menu open above the taskbar, with Notifications checked](docs/tray.png)
 
 ### You, and the power button
 
@@ -135,17 +139,21 @@ corner for a quarter. Drag it to the top to maximize it; hold it there a moment
 for the top half instead. A preview in Tideline's own colors shows where it
 will land. The keyboard works too: Super + Left or Right for the halves, Super
 + Up to maximize, Super + Down to restore, and the numpad with Super for every
-half and quarter.
+half and quarter. Maximizing this way keeps the same gaps around the window as
+the layouts below, so it lines up with the taskbar; press Super + Up again to
+put it back.
 
 Want thirds, or one big window with two small ones? Drag a window to the top
 middle of the screen and a row of layouts drops down, like Snap Layouts on
 Windows 11, as tall as your taskbar. Move onto a spot in one of them and let
 go; the big one in the middle fills the screen, gaps included.
 
-![The layout picker at the top of the screen with the maximize layout in the middle highlighted](docs/layouts.png)
+![The layout picker at the top of the screen, dropped down above a Text Editor window being dragged](docs/layouts.png)
 
 Then, like Snap Assist on Windows, Tideline offers your other windows for the
-space that's left, one spot of the layout at a time: click one or pick it with the arrow keys and Enter. Windows
+space that's left, one spot of the layout at a time: click one or pick it with the arrow keys and Enter. The
+window you're about to pick is outlined in your border color and thickness, or
+your accent color if the border is off. Windows
 tiled together come to the front together, and dragging the edge between two
 of them resizes both. The gap between them is the same as around the Zones.
 
@@ -153,7 +161,7 @@ This replaces the Tiling Assistant that comes with Ubuntu. If that one is still
 on, Tideline's tiling waits; the Tiling tab in the settings tells you and has a
 button to turn it off.
 
-![Tideline's tiling popup offering Calculator for the free half next to Text Editor](docs/tiling.png)
+![Tideline's tiling popup offering todo.txt and Calculator for the free half next to notes.md](docs/tiling.png)
 
 ### Out of the way in the Overview
 
@@ -176,8 +184,9 @@ knobs keep them folded away until you open them.
 - **Appearance:** taskbar height and icon size; background colors for the dark
   and light style, translucency (solid with maximized windows) and full
   transparency in the Overview; **Zones** (on by default) with adjustable
-  roundness, float height, edge gaps and padding; an optional 1px **Border**
-  with its own colors and opacity.
+  roundness, float height, edge gaps and padding; an optional **Border**,
+  thin or thick, with its own colors and opacity, which also outlines the
+  windows you pick when tiling.
 - **Taskbar:** the user, Activities and app grid buttons; pinned apps, window
   previews and windows from the current workspace only;
   app indicators (tray icons) next to the system menu;

@@ -22,7 +22,7 @@ const FADE_TIME = 120;
  */
 const TilingPopupItem = GObject.registerClass(
 class TilingPopupItem extends St.Button {
-    _init(window, thumbnailWidth, radius) {
+    _init(window, thumbnailWidth, radius, highlight) {
         super._init({
             style_class: 'tideline-tiling-item',
             reactive: true,
@@ -30,7 +30,9 @@ class TilingPopupItem extends St.Button {
             track_hover: true,
         });
         this.window = window;
-        this.set_style(`border-radius: ${Math.max(radius - 4, 4)}px;`);
+        this._radius = Math.max(radius - 4, 4);
+        this._highlight = highlight;
+        this.setSelected(false);
 
         const box = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
@@ -55,6 +57,18 @@ class TilingPopupItem extends St.Button {
         title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         title.width = Math.max(thumbnailWidth - ICON_SIZE - 6, 20);
         caption.add_child(title);
+    }
+
+    // Outlined like the bar's border (or in the accent colour without one);
+    // the width stays put so selecting never shifts the row.
+    setSelected(selected) {
+        const {width, color} = this._highlight;
+        this.set_style(`border-radius: ${this._radius}px; ` +
+            `border: ${width}px solid ${selected ? color : 'transparent'};`);
+        if (selected)
+            this.add_style_pseudo_class('selected');
+        else
+            this.remove_style_pseudo_class('selected');
     }
 
     _createThumbnail(maxWidth) {
@@ -107,7 +121,7 @@ class TilingPopupItem extends St.Button {
  */
 export const TilingPopup = GObject.registerClass(
 class TilingPopup extends St.Widget {
-    _init({windows, area, light, areaStyle, boxStyle, radius, onPick, onCancel}) {
+    _init({windows, area, light, areaStyle, boxStyle, radius, highlight, onPick, onCancel}) {
         super._init({
             reactive: true,
             x: 0,
@@ -152,7 +166,7 @@ class TilingPopup extends St.Widget {
 
         this._items = shown.map(window => {
             const item = new TilingPopupItem(window,
-                Math.max(thumbnailWidth, MIN_THUMBNAIL_WIDTH), radius);
+                Math.max(thumbnailWidth, MIN_THUMBNAIL_WIDTH), radius, highlight);
             item.connect('clicked', () => this._pick(item.window));
             item.connect('notify::hover', () => {
                 if (item.hover)
@@ -194,9 +208,9 @@ class TilingPopup extends St.Widget {
     _select(index) {
         if (index === this._selected)
             return;
-        this._items[this._selected]?.remove_style_pseudo_class('selected');
+        this._items[this._selected]?.setSelected(false);
         this._selected = index;
-        this._items[index]?.add_style_pseudo_class('selected');
+        this._items[index]?.setSelected(true);
     }
 
     vfunc_key_press_event(event) {

@@ -20,6 +20,24 @@ const LABEL_SHOW_DELAY = 300;
 const LABEL_ANIMATION_TIME = 150;
 // The tideline breaks into one dash per window, up to this many.
 const MAX_TIDELINE_DASHES = 4;
+// The focused app glows in the accent colour, strongest at the bottom where
+// the line is.
+const FOCUS_OPACITY_TOP = 0.2;
+const FOCUS_OPACITY_BOTTOM = 0.9;
+
+/**
+ * The background of the focused app: GNOME's accent colour fading upwards.
+ * St can't make -st-accent-color translucent, so it's spelled out here.
+ *
+ * @returns {string}
+ */
+function focusStyle() {
+    const [accent] = St.ThemeContext.get_for_stage(global.stage).get_accent_color();
+    const rgba = alpha => `rgba(${accent.red}, ${accent.green}, ${accent.blue}, ${alpha})`;
+    return 'background-gradient-direction: vertical; ' +
+        `background-gradient-start: ${rgba(FOCUS_OPACITY_TOP)}; ` +
+        `background-gradient-end: ${rgba(FOCUS_OPACITY_BOTTOM)};`;
+}
 const DRAG_TIMEOUT_THRESHOLD = 200;
 const SCROLL_ANIMATION_TIME = 150;
 // Pixels per unit of touchpad scroll delta; a wheel notch moves one button.
@@ -149,7 +167,7 @@ class TaskbarAppButton extends St.Button {
         layout.add_child(this._iconBin);
 
         // The tideline: a thin line under the icon, broken into a dash per
-        // window, in the accent colour for the focused app and half-white
+        // window, white on the focused app's accent glow and half-white
         // for the other running ones.
         this._tideline = new St.BoxLayout({
             style_class: 'tideline-line',
@@ -230,10 +248,13 @@ class TaskbarAppButton extends St.Button {
         else
             this.remove_style_pseudo_class('running');
 
-        if (focusApp === this.app && windows.length > 0)
+        if (focusApp === this.app && windows.length > 0) {
             this.add_style_pseudo_class('focused');
-        else
+            this.set_style(focusStyle());
+        } else {
             this.remove_style_pseudo_class('focused');
+            this.set_style(null);
+        }
 
         const nDashes = Math.min(windows.length, MAX_TIDELINE_DASHES);
         if (this._tideline.get_n_children() !== nDashes) {
@@ -575,6 +596,9 @@ class Taskbar extends St.Widget {
             this);
         St.TextureCache.get_default().connectObject(
             'icon-theme-changed', () => this._refreshIcons(), this);
+        // A new accent colour for the focused app.
+        St.ThemeContext.get_for_stage(global.stage).connectObject(
+            'changed', queue, this);
 
         this.connect('destroy', () => this._onDestroy());
         this._redisplay();
@@ -1066,6 +1090,7 @@ class Taskbar extends St.Widget {
         global.display.disconnectObject(this);
         global.workspace_manager.disconnectObject(this);
         St.TextureCache.get_default().disconnectObject(this);
+        St.ThemeContext.get_for_stage(global.stage).disconnectObject(this);
         this._buttons.clear();
     }
 });

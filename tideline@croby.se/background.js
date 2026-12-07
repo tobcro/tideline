@@ -45,7 +45,27 @@ export function themeColors(settings, light) {
         border: parseColor(settings.get_string(`border-color${suffix}`),
             light ? BLACK : WHITE),
         borderOpacity: settings.get_int('border-opacity') / 100,
+        borderWidth: settings.get_int('border-width'),
         showBorder: settings.get_boolean('border'),
+    };
+}
+
+/**
+ * How to outline something highlighted, such as the window picked in the
+ * tiling popup: in the border's colour and width when the border is on,
+ * otherwise in the GNOME accent colour.
+ *
+ * @param {Gio.Settings} settings - Tideline's settings
+ * @param {boolean} light - whether GNOME's Dark Style is off
+ * @returns {{width: number, color: string}}
+ */
+export function highlightBorder(settings, light) {
+    const {border, borderOpacity, borderWidth, showBorder} = themeColors(settings, light);
+    if (!showBorder)
+        return {width: 2, color: '-st-accent-color'};
+    return {
+        width: borderWidth,
+        color: `rgba(${border.red}, ${border.green}, ${border.blue}, ${borderOpacity})`,
     };
 }
 
@@ -64,14 +84,12 @@ export function themeColors(settings, light) {
  * @returns {string}
  */
 export function surfaceStyle(settings, {light, opacity, radius, accentOutline = false}) {
-    const {background, border, borderOpacity, showBorder} = themeColors(settings, light);
+    const {background, showBorder} = themeColors(settings, light);
     let style = `background-color: rgba(${background.red}, ${background.green}, ` +
         `${background.blue}, ${opacity}); border-radius: ${radius}px;`;
-    if (showBorder) {
-        style += ` border: 1px solid rgba(${border.red}, ${border.green}, ` +
-            `${border.blue}, ${borderOpacity});`;
-    } else if (accentOutline) {
-        style += ' border: 2px solid -st-accent-color;';
+    if (showBorder || accentOutline) {
+        const {width, color} = highlightBorder(settings, light);
+        style += ` border: ${width}px solid ${color};`;
     }
     return style;
 }
@@ -105,6 +123,7 @@ export class DynamicBackground {
         }, this);
         this._loadColors();
         this._borderOpacity = settings.get_int('border-opacity') / 100;
+        this._borderWidth = settings.get_int('border-width');
         // Tiled windows sit this far apart (see tiling.js).
         this._windows = new Set();
         this._inOverview = Main.overview.visible;
@@ -298,7 +317,7 @@ export class DynamicBackground {
         // hiding the border never shifts the layout.
         const {red, green, blue} = this._borderColor;
         const alpha = visible ? this._borderOpacity : 0;
-        return ` border: 1px solid rgba(${red}, ${green}, ${blue}, ${alpha});`;
+        return ` border: ${this._borderWidth}px solid rgba(${red}, ${green}, ${blue}, ${alpha});`;
     }
 
     _zoneStyle(zone, opacity, showBorder) {

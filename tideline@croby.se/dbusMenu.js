@@ -134,12 +134,19 @@ export class DBusMenu {
 
     _rebuild() {
         this._menu.removeAll();
-        for (const item of this._layout?.children ?? [])
-            this._addItem(this._menu, item);
+        this._addItems(this._menu, this._layout?.children ?? []);
         this.onChanged?.();
     }
 
-    _addItem(menu, item) {
+    _addItems(menu, items) {
+        // With checkmarks or radio buttons around, every item keeps room for
+        // one, so the labels line up.
+        const aligned = items.some(item => item.visible && item.toggleType);
+        for (const item of items)
+            this._addItem(menu, item, aligned);
+    }
+
+    _addItem(menu, item, aligned) {
         if (!item.visible)
             return;
 
@@ -154,8 +161,7 @@ export class DBusMenu {
             menuItem = new PopupMenu.PopupSubMenuMenuItem(item.label, !!icon);
             if (icon)
                 menuItem.icon.gicon = icon;
-            for (const child of item.children)
-                this._addItem(menuItem.menu, child);
+            this._addItems(menuItem.menu, item.children);
             menuItem.menu.connect('open-state-changed', (_menu, open) => {
                 if (open) {
                     this._event(item.id, 'opened');
@@ -175,6 +181,8 @@ export class DBusMenu {
             } else if (item.toggleType === 'radio') {
                 menuItem.setOrnament(item.toggleState === 1
                     ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NO_DOT);
+            } else if (aligned) {
+                menuItem.setOrnament(PopupMenu.Ornament.NONE);
             }
             menuItem.connect('activate', () => this._event(item.id, 'clicked'));
         }

@@ -47,8 +47,14 @@
     </key>
     <key name="border" type="b">
       <default>false</default>
-      <summary>Draw a 1px border</summary>
+      <summary>Draw a border</summary>
       <description>Around the classic bar, or around each zone. Hidden while a window is maximized.</description>
+    </key>
+    <key name="border-width" type="i">
+      <range min="1" max="2"/>
+      <default>1</default>
+      <summary>Border width in pixels: 1 is thin, 2 is thick</summary>
+      <description>Also used to outline the tiling preview and the window picked in the tiling popup.</description>
     </key>
     <key name="border-color" type="s">
       <default>'#ffffff'</default>

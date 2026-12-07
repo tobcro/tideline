@@ -7,7 +7,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {surfaceStyle} from './background.js';
+import {highlightBorder, surfaceStyle} from './background.js';
 import {otherExtensionWanted} from './handoff.js';
 import {LAYOUTS, LayoutPicker, slotRect} from './layoutPicker.js';
 import {TilingPopup} from './tilingPopup.js';
@@ -908,6 +908,7 @@ export class TilingManager {
             areaStyle: this._surfaceStyle(this._previewOpacity(), true),
             boxStyle: this._surfaceStyle(this._barOpacity(), false),
             radius: this._settings.get_int('zone-radius'),
+            highlight: highlightBorder(this._settings, light),
             onPick: picked => {
                 this._popup = null;
                 Main.activateWindow(picked);

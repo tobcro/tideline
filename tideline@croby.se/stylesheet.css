@@ -23,14 +23,19 @@
   transition-duration: 100ms;
 }
 
+/* Hovering lights an app up from below. The focused app does the same in
+   the accent colour, set inline (see taskbar.js). */
 .tideline-app:hover,
 .tideline-app:focus {
-  background-color: rgba(255, 255, 255, 0.12);
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.1);
+  background-gradient-end: rgba(255, 255, 255, 0.5);
 }
 
-.tideline-app:active,
-.tideline-app:focused {
-  background-color: rgba(255, 255, 255, 0.2);
+.tideline-app:active {
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(255, 255, 255, 0.2);
+  background-gradient-end: rgba(255, 255, 255, 0.6);
 }
 
 /* The app row scrolls when it doesn't fit; fade the edge that hides apps. */
@@ -59,8 +64,8 @@
 }
 
 /* The line under a running app's icon, one dash per window (up to four);
-   its width follows the icon size (see taskbar.js). The focused app gets
-   the GNOME accent colour. */
+   its width follows the icon size (see taskbar.js). The focused app's sits
+   on the accent colour, so it shows in white. */
 .tideline-line {
   spacing: 2px;
 }
@@ -72,7 +77,7 @@
 }
 
 .tideline-dash:focused {
-  background-color: -st-accent-color;
+  background-color: #ffffff;
 }
 
 .tideline-drop-placeholder {
@@ -218,16 +223,24 @@
   box-shadow: inset 0 0 0 100px #ff902e;
 }
 
-.tideline-light .tideline-app:hover,
-.tideline-light .tideline-app:focus,
 .tideline-light .tideline-scroll-arrow:hover {
   background-color: rgba(0, 0, 0, 0.08);
 }
 
-.tideline-light .tideline-app:active,
-.tideline-light .tideline-app:focused,
 .tideline-light .tideline-scroll-arrow:active {
   background-color: rgba(0, 0, 0, 0.15);
+}
+
+/* White barely shows on a light bar, so hovering darkens instead. */
+.tideline-light .tideline-app:hover,
+.tideline-light .tideline-app:focus {
+  background-gradient-start: rgba(0, 0, 0, 0.03);
+  background-gradient-end: rgba(0, 0, 0, 0.18);
+}
+
+.tideline-light .tideline-app:active {
+  background-gradient-start: rgba(0, 0, 0, 0.06);
+  background-gradient-end: rgba(0, 0, 0, 0.25);
 }
 
 .tideline-light .tideline-scroll-arrow StIcon,
@@ -249,7 +262,7 @@
 }
 
 .tideline-light .tideline-dash:focused {
-  background-color: -st-accent-color;
+  background-color: #ffffff;
 }
 
 /* Tiling: the snap preview and the popup that fills the free space. Their
@@ -267,7 +280,6 @@
 
 .tideline-tiling-item {
   padding: 8px;
-  border: 2px solid transparent;
   color: #ffffff;
 }
 
@@ -275,8 +287,8 @@
   background-color: rgba(255, 255, 255, 0.1);
 }
 
+/* The outline comes inline from the Border settings (see tilingPopup.js). */
 .tideline-tiling-item:selected {
-  border-color: -st-accent-color;
   background-color: rgba(255, 255, 255, 0.1);
 }
 
