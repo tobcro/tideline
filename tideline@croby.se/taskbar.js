@@ -20,13 +20,27 @@ const LABEL_SHOW_DELAY = 300;
 const LABEL_ANIMATION_TIME = 150;
 // The tideline breaks into one dash per window, up to this many.
 const MAX_TIDELINE_DASHES = 4;
-// The focused app glows in the accent colour, strongest at the bottom where
+// Space between a tooltip and the button it belongs to.
+const LABEL_GAP = 8;
+// The focused app glows in the accent color, strongest at the bottom where
 // the line is.
 const FOCUS_OPACITY_TOP = 0.2;
 const FOCUS_OPACITY_BOTTOM = 0.9;
+const DRAG_TIMEOUT_THRESHOLD = 200;
+const SCROLL_ANIMATION_TIME = 150;
+// Pixels per unit of touchpad scroll delta; a wheel notch moves one button.
+const SMOOTH_SCROLL_PX = 24;
+// While dragging an icon near an edge of a scrolled row, nudge it this far.
+const DRAG_SCROLL_PX = 12;
+// Symbolic icons look heavy at full size; match the dash's proportion.
+const SYMBOLIC_ICON_SCALE = 0.75;
+// Opacity of a scroll arrow that can't scroll any further.
+const BLOCKED_ARROW_OPACITY = 90;
+// Opacity of an app button while it is being dragged.
+const DRAGGED_OPACITY = 100;
 
 /**
- * The background of the focused app: GNOME's accent colour fading upwards.
+ * The background of the focused app: GNOME's accent color fading upwards.
  * St can't make -st-accent-color translucent, so it's spelled out here.
  *
  * @returns {string}
@@ -38,12 +52,6 @@ function focusStyle() {
         `background-gradient-start: ${rgba(FOCUS_OPACITY_TOP)}; ` +
         `background-gradient-end: ${rgba(FOCUS_OPACITY_BOTTOM)};`;
 }
-const DRAG_TIMEOUT_THRESHOLD = 200;
-const SCROLL_ANIMATION_TIME = 150;
-// Pixels per unit of touchpad scroll delta; a wheel notch moves one button.
-const SMOOTH_SCROLL_PX = 24;
-// While dragging an icon near an edge of a scrolled row, nudge it this far.
-const DRAG_SCROLL_PX = 12;
 
 /**
  * Small tooltip shown above a taskbar button while it is hovered.
@@ -96,7 +104,7 @@ class HoverLabel {
         let x = Math.floor(stageX + (width - labelWidth) / 2);
         if (monitor)
             x = Math.clamp(x, monitor.x, monitor.x + monitor.width - labelWidth);
-        const y = stageY - this._label.height - 8;
+        const y = stageY - this._label.height - LABEL_GAP;
 
         this._label.set_position(x, y);
         this._label.ease({
@@ -464,8 +472,7 @@ class ShowAppsButton extends St.Button {
     }
 
     setIconSize(size) {
-        // Symbolic icons look heavy at full size; match the dash's proportion.
-        this._icon.icon_size = Math.round(size * 0.75);
+        this._icon.icon_size = Math.round(size * SYMBOLIC_ICON_SCALE);
     }
 
     vfunc_clicked() {
@@ -596,7 +603,7 @@ class Taskbar extends St.Widget {
             this);
         St.TextureCache.get_default().connectObject(
             'icon-theme-changed', () => this._refreshIcons(), this);
-        // A new accent colour for the focused app.
+        // A new accent color for the focused app.
         St.ThemeContext.get_for_stage(global.stage).connectObject(
             'changed', queue, this);
 
@@ -722,7 +729,7 @@ class Taskbar extends St.Widget {
             if (!this._overflowing)
                 arrow.opacity = 0;
             else
-                arrow.opacity = blocked ? 90 : 255;
+                arrow.opacity = blocked ? BLOCKED_ARROW_OPACITY : 255;
         }
     }
 
@@ -937,7 +944,7 @@ class Taskbar extends St.Widget {
 
     dragBegin(button) {
         this._draggedButton = button;
-        button.opacity = 100;
+        button.opacity = DRAGGED_OPACITY;
     }
 
     dragEnd() {

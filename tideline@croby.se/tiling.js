@@ -8,19 +8,16 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {highlightBorder, surfaceStyle} from './background.js';
+import {TILING_ASSISTANTS} from './constants.js';
+import {bottom, gridCells, intersects, rect, right, sameRect} from './geometry.js';
 import {otherExtensionWanted} from './handoff.js';
 import {LAYOUTS, LayoutPicker, slotRect} from './layoutPicker.js';
 import {TilingPopup} from './tilingPopup.js';
 
-// Tiling, modelled on Ubuntu's Tiling Assistant (GPL-2.0-or-later, by
+// Tiling, modeled on Ubuntu's Tiling Assistant (GPL-2.0-or-later, by
 // Leleat): drag a window to an edge or corner, or use Super + arrows and the
 // numpad, to snap it to a half or a quarter; fill the space left with the
 // Tiling Popup; tiled windows raise and resize together.
-
-const TILING_ASSISTANTS = [
-    'tiling-assistant@ubuntu.com',
-    'tiling-assistant@leleat-on-github',
-];
 
 // How close to a work area edge the pointer must be to snap there.
 const EDGE_AREA = 15;
@@ -42,8 +39,11 @@ const PICKER_TRIGGER_WIDTH = 600;
 const PICKER_MARGIN = 60;
 // A free area smaller than this is not worth offering windows for.
 const MIN_FREE_SIZE = 100;
+// Snap previews stay see-through, however solid the bar is.
+const PREVIEW_MIN_OPACITY = 0.3;
+const PREVIEW_MAX_OPACITY = 0.8;
 
-// GNOME's own tiling, switched off while Tideline tiles. The originals are
+// GNOME's own tiling, switched off while Tideline this._tiles. The originals are
 // kept in the tiling-overridden setting so they come back even after a crash.
 const OVERRIDES = [
     ['org.gnome.mutter', 'edge-tiling', new GLib.Variant('b', false)],
@@ -66,21 +66,6 @@ const KEYBINDINGS = {
     'tiling-restore': 'restore',
 };
 
-// Kept at module level so tiles survive the extension being disabled and
-// enabled again, as happens around the lock screen.
-// window -> {rect: tile without gaps, untiled: frame before tiling}
-const tiles = new Map();
-// window -> array of windows tiled together (shared between them)
-const groups = new Map();
-
-const rect = ({x, y, width, height}) => ({x, y, width, height});
-const right = r => r.x + r.width;
-const bottom = r => r.y + r.height;
-const sameRect = (a, b) => a && b &&
-    a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
-const intersects = (a, b) =>
-    a.x < right(b) && b.x < right(a) && a.y < bottom(b) && b.y < bottom(a);
-
 export class TilingManager {
     constructor(settings) {
         this._settings = settings;
@@ -91,7 +76,12 @@ export class TilingManager {
         this._preview = null;
         this._popup = null;
         this._picker = null;
+        this._pickerMonitor = -1;
         this._raising = false;
+        // window -> {rect: tile without gaps, untiled: frame before tiling}
+        this._tiles = new Map();
+        // window -> array of windows tiled together (shared between them)
+        this._groups = new Map();
 
         Main.extensionManager.connectObject('extension-state-changed',
             () => this._sync(), this);
@@ -104,7 +94,8 @@ export class TilingManager {
     }
 
     _sync() {
-        const active = this._settings.get_boolean('tiling') && !otherExtensionWanted(TILING_ASSISTANTS);
+        const active = this._settings.get_boolean('tiling') &&
+            !otherExtensionWanted(TILING_ASSISTANTS);
         if (active === this._active) {
             // Overrides left behind by a crash while Tiling Assistant was off.
             if (!active)
@@ -133,14 +124,6 @@ export class TilingManager {
             'grab-op-begin', (_display, window, op) => this._onGrabBegin(window, op),
             'grab-op-end', (_display, window, op) => this._onGrabEnd(window, op),
             this);
-
-        // Pick up tiles from before a lock screen or settings change.
-        for (const window of [...tiles.keys()]) {
-            if (window.get_compositor_private())
-                this._trackWindow(window);
-            else
-                this._forget(window);
-        }
     }
 
     _deactivate() {
@@ -156,8 +139,10 @@ export class TilingManager {
         this._preview?.destroy();
         this._preview = null;
 
-        for (const window of tiles.keys())
+        for (const window of this._tiles.keys())
             window.disconnectObject(this);
+        this._tiles.clear();
+        this._groups.clear();
 
         this._restoreOverrides();
     }
@@ -254,7 +239,7 @@ export class TilingManager {
         }
     }
 
-    // A tile is laid out without gaps so neighbours share exact edges; the
+    // A tile is laid out without gaps so neighbors share exact edges; the
     // gap goes on when it is applied: a full gap at the work area's edges
     // and half a gap on each side between windows.
     _withGaps(r, wa) {
@@ -287,17 +272,13 @@ export class TilingManager {
             (window.allows_resize() || window.is_maximized());
     }
 
-    isTiled(window) {
-        return tiles.has(window);
-    }
-
     tile(window, tileRect, {popup = true, slots = null} = {}) {
         if (!this._tileable(window))
             return;
 
         const monitor = window.get_monitor();
         const wa = this._workArea(monitor);
-        const state = tiles.get(window) ?? {};
+        const state = this._tiles.get(window) ?? {};
 
         if (window.is_maximized()) {
             window.unmaximize();
@@ -309,7 +290,7 @@ export class TilingManager {
         // A window tiled straight from maximized gets a sensible size back.
         state.untiled ??= this._defaultUntiled(wa);
         state.rect = {...tileRect};
-        tiles.set(window, state);
+        this._tiles.set(window, state);
 
         this._leaveGroup(window);
         window.unminimize();
@@ -339,7 +320,7 @@ export class TilingManager {
     }
 
     untile(window, {keepPointer = false} = {}) {
-        const state = tiles.get(window);
+        const state = this._tiles.get(window);
         if (!state)
             return;
 
@@ -368,7 +349,7 @@ export class TilingManager {
     _forget(window) {
         window.disconnectObject(this);
         this._leaveGroup(window);
-        tiles.delete(window);
+        this._tiles.delete(window);
     }
 
     // Tile groups
@@ -387,9 +368,9 @@ export class TilingManager {
             workspace?.list_windows() ?? []).reverse();
 
         const group = [window];
-        const taken = [tiles.get(window).rect];
+        const taken = [this._tiles.get(window).rect];
         for (const other of stack) {
-            const state = tiles.get(other);
+            const state = this._tiles.get(other);
             if (other === window || !state || other.minimized ||
                 other.get_monitor() !== monitor)
                 continue;
@@ -401,22 +382,22 @@ export class TilingManager {
 
         for (const member of group) {
             this._leaveGroup(member);
-            groups.set(member, group);
+            this._groups.set(member, group);
         }
     }
 
     _leaveGroup(window) {
-        const group = groups.get(window);
+        const group = this._groups.get(window);
         if (!group)
             return;
         group.splice(group.indexOf(window), 1);
-        groups.delete(window);
+        this._groups.delete(window);
     }
 
     _onRaised(window) {
         if (this._raising || !this._settings.get_boolean('tiling-groups'))
             return;
-        const group = groups.get(window);
+        const group = this._groups.get(window);
         if (!group || group.length < 2)
             return;
 
@@ -443,7 +424,7 @@ export class TilingManager {
             const full = this._workArea(window.get_monitor());
             if (window.is_maximized())
                 window.unmaximize();
-            else if (sameRect(tiles.get(window)?.rect, full))
+            else if (sameRect(this._tiles.get(window)?.rect, full))
                 this.untile(window);
             else
                 this.tile(window, full, {popup: false});
@@ -453,14 +434,14 @@ export class TilingManager {
         if (action === 'restore') {
             if (window.is_maximized())
                 window.unmaximize();
-            else if (tiles.has(window))
+            else if (this._tiles.has(window))
                 this.untile(window);
             return;
         }
 
         const tileRect = this._tileRect(action, this._workArea(window.get_monitor()));
         // The same shortcut again puts the window back.
-        if (sameRect(tiles.get(window)?.rect, tileRect) && !window.is_maximized())
+        if (sameRect(this._tiles.get(window)?.rect, tileRect) && !window.is_maximized())
             this.untile(window);
         else
             this.tile(window, tileRect);
@@ -483,7 +464,7 @@ export class TilingManager {
 
         if (this._isMove(op))
             this._beginDrag(window);
-        else if (this._isResize(op) && tiles.has(window))
+        else if (this._isResize(op) && this._tiles.has(window))
             this._beginResize(window);
     }
 
@@ -500,11 +481,13 @@ export class TilingManager {
         this._drag = {
             window,
             start: {x, y},
-            untilePending: tiles.has(window),
+            untilePending: this._tiles.has(window),
             kind: null,
             tileRect: null,
+            layout: null,
             monitor: global.display.get_current_monitor(),
             holdId: 0,
+            pollId: 0,
         };
         this._drag.pollId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, DRAG_POLL_MS, () => {
             this._onDragTick();
@@ -658,7 +641,7 @@ export class TilingManager {
                 top: this._gap(),
                 height: this._settings.get_int('panel-height'),
                 radius: this._settings.get_int('zone-radius'),
-                light: this._interfaceSettings.get_string('color-scheme') !== 'prefer-dark',
+                light: this._isLight(),
                 style: this._surfaceStyle(this._barOpacity(), false),
             });
             this._pickerMonitor = monitor;
@@ -724,11 +707,11 @@ export class TilingManager {
         });
     }
 
-    // The translucency setting decides how much of the background colour
+    // The translucency setting decides how much of the background color
     // shows; previews stay see-through either way so windows below show.
     _previewOpacity() {
         const opacity = this._settings.get_int('background-opacity') / 100;
-        return Math.min(Math.max(opacity, 0.3), 0.8);
+        return Math.clamp(opacity, PREVIEW_MIN_OPACITY, PREVIEW_MAX_OPACITY);
     }
 
     // The layout picker and the window list look like the taskbar itself:
@@ -739,10 +722,14 @@ export class TilingManager {
         return this._settings.get_int('background-opacity') / 100;
     }
 
+    // 'default' means no preference, which GNOME shows as light.
+    _isLight() {
+        return this._interfaceSettings.get_string('color-scheme') !== 'prefer-dark';
+    }
+
     _surfaceStyle(opacity, accentOutline) {
-        const light = this._interfaceSettings.get_string('color-scheme') !== 'prefer-dark';
         return surfaceStyle(this._settings, {
-            light,
+            light: this._isLight(),
             opacity,
             radius: this._settings.get_int('zone-radius'),
             accentOutline,
@@ -754,11 +741,11 @@ export class TilingManager {
     _beginResize(window) {
         this._endResize();
         const wa = this._workArea(window.get_monitor());
-        const group = (groups.get(window) ?? [window]).filter(w => tiles.has(w));
+        const group = (this._groups.get(window) ?? [window]).filter(w => this._tiles.has(w));
         this._resize = {
             window,
             wa,
-            start: new Map(group.map(w => [w, {...tiles.get(w).rect}])),
+            start: new Map(group.map(w => [w, {...this._tiles.get(w).rect}])),
             idleId: 0,
         };
         window.connectObject('size-changed', () => this._queueResizeTick(), this._resize);
@@ -779,7 +766,7 @@ export class TilingManager {
         const {window, wa, start} = this._resize;
         const from = start.get(window);
         const to = this._withoutGaps(window.get_frame_rect(), from, wa);
-        tiles.get(window).rect = to;
+        this._tiles.get(window).rect = to;
 
         const edges = [
             ['x', from.x, to.x],
@@ -799,7 +786,7 @@ export class TilingManager {
             const r = {x1: rect0.x, x2: right(rect0), y1: rect0.y, y2: bottom(rect0)};
             for (const [edge, before, after] of edges) {
                 const axis = edge[0];
-                // A neighbour across the moved edge, or one lined up with it
+                // A neighbor across the moved edge, or one lined up with it
                 // on the same side, follows it.
                 for (const side of ['1', '2']) {
                     if (r[`${axis}${side}`] === before)
@@ -807,9 +794,9 @@ export class TilingManager {
                 }
             }
             const next = {x: r.x1, y: r.y1, width: r.x2 - r.x1, height: r.y2 - r.y1};
-            if (next.width < 1 || next.height < 1 || sameRect(next, tiles.get(other).rect))
+            if (next.width < 1 || next.height < 1 || sameRect(next, this._tiles.get(other).rect))
                 continue;
-            tiles.get(other).rect = next;
+            this._tiles.get(other).rect = next;
             const {x, y, width, height} = this._withGaps(next, wa);
             other.move_resize_frame(true, x, y, width, height);
         }
@@ -841,24 +828,11 @@ export class TilingManager {
      */
     _freeRect(window) {
         const wa = this._workArea(window.get_monitor());
-        const group = (groups.get(window) ?? [window]).filter(w => tiles.has(w));
-        const rects = group.map(w => tiles.get(w).rect);
+        const group = (this._groups.get(window) ?? [window]).filter(w => this._tiles.has(w));
+        const rects = group.map(w => this._tiles.get(w).rect);
 
-        // Split the work area along every tile edge; each cell is then either
-        // inside a tile or free.
-        const xs = [...new Set([wa.x, right(wa), ...rects.flatMap(r => [r.x, right(r)])])]
-            .filter(v => v >= wa.x && v <= right(wa)).sort((a, b) => a - b);
-        const ys = [...new Set([wa.y, bottom(wa), ...rects.flatMap(r => [r.y, bottom(r)])])]
-            .filter(v => v >= wa.y && v <= bottom(wa)).sort((a, b) => a - b);
-
-        const free = [];
-        for (let i = 0; i < xs.length - 1; i++) {
-            for (let j = 0; j < ys.length - 1; j++) {
-                const cell = {x: xs[i], y: ys[j], width: xs[i + 1] - xs[i], height: ys[j + 1] - ys[j]};
-                if (!rects.some(r => intersects(r, cell)))
-                    free.push(cell);
-            }
-        }
+        const free = gridCells(wa, rects)
+            .filter(cell => !rects.some(r => intersects(r, cell)));
         if (free.length === 0)
             return null;
 
@@ -881,9 +855,9 @@ export class TilingManager {
         // otherwise offer the one free area the tiles leave, if any.
         let freeRect, rest = [];
         if (slots) {
-            const taken = (groups.get(window) ?? [window])
-                .filter(w => tiles.has(w))
-                .map(w => tiles.get(w).rect);
+            const taken = (this._groups.get(window) ?? [window])
+                .filter(w => this._tiles.has(w))
+                .map(w => this._tiles.get(w).rect);
             [freeRect, ...rest] = slots.filter(slot => !taken.some(r => intersects(r, slot)));
         } else {
             freeRect = this._freeRect(window);
@@ -891,7 +865,7 @@ export class TilingManager {
         if (!freeRect)
             return;
 
-        const group = groups.get(window) ?? [window];
+        const group = this._groups.get(window) ?? [window];
         const workspace = global.workspace_manager.get_active_workspace();
         const candidates = global.display.get_tab_list(Meta.TabList.NORMAL, workspace)
             .filter(w => !group.includes(w) && this._tileable(w));
@@ -899,7 +873,7 @@ export class TilingManager {
             return;
 
         const wa = this._workArea(window.get_monitor());
-        const light = this._interfaceSettings.get_string('color-scheme') !== 'prefer-dark';
+        const light = this._isLight();
         this._popup?.close();
         this._popup = new TilingPopup({
             windows: candidates,

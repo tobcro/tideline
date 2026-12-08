@@ -18,6 +18,9 @@ import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js'
 const shell = Gettext.domain('gnome-shell').gettext;
 
 const USERS_PANEL = 'gnome-users-panel.desktop';
+// The picture is a little smaller than the app icons, so the round button
+// keeps some room around it.
+const AVATAR_SCALE = 0.8;
 
 /**
  * Round button with the user's picture at the start of the bar. Its menu
@@ -36,7 +39,7 @@ class UserMenuButton extends PanelMenu.Button {
             // Not GNOME's 'user-icon' style: it sets a large icon-size of
             // its own, which Avatar would pick up instead of ours.
             styleClass: 'tideline-avatar',
-            iconSize: Math.round(settings.get_int('icon-size') * 0.8),
+            iconSize: Math.round(settings.get_int('icon-size') * AVATAR_SCALE),
         });
         this._avatar.y_align = Clutter.ActorAlign.CENTER;
         this.add_child(this._avatar);

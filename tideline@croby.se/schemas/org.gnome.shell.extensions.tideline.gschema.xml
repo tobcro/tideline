@@ -58,11 +58,11 @@
     </key>
     <key name="border-color" type="s">
       <default>'#ffffff'</default>
-      <summary>Border colour with GNOME's dark style, as #rrggbb</summary>
+      <summary>Border color with GNOME's dark style, as #rrggbb</summary>
     </key>
     <key name="border-color-light" type="s">
       <default>'#000000'</default>
-      <summary>Border colour with GNOME's light style, as #rrggbb</summary>
+      <summary>Border color with GNOME's light style, as #rrggbb</summary>
     </key>
     <key name="border-opacity" type="i">
       <range min="0" max="100"/>
@@ -105,12 +105,12 @@
     </key>
     <key name="background-color" type="s">
       <default>'#000000'</default>
-      <summary>Background colour of the taskbar with GNOME's dark style, as #rrggbb</summary>
+      <summary>Background color of the taskbar with GNOME's dark style, as #rrggbb</summary>
       <description>Text and icons are white.</description>
     </key>
     <key name="background-color-light" type="s">
       <default>'#ffffff'</default>
-      <summary>Background colour of the taskbar with GNOME's light style, as #rrggbb</summary>
+      <summary>Background color of the taskbar with GNOME's light style, as #rrggbb</summary>
       <description>Text and icons are black.</description>
     </key>
     <key name="overview-transparent" type="b">

@@ -4,17 +4,12 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
-import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import {ExtensionPreferences, gettext as _}
+    from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+import {APP_INDICATOR_EXTENSIONS, TILING_ASSISTANTS} from './constants.js';
 
 const DEVELOPER = 'Tobias';
-const TILING_ASSISTANTS = [
-    'tiling-assistant@ubuntu.com',
-    'tiling-assistant@leleat-on-github',
-];
-const APP_INDICATOR_EXTENSIONS = [
-    'ubuntu-appindicators@ubuntu.com',
-    'appindicatorsupport@rgcjonas.gmail.com',
-];
 const LICENSE_URL = 'https://www.gnu.org/licenses/old-licenses/gpl-2.0.html';
 
 // The version pill on the About page, styled like the one in Adw.AboutDialog.
@@ -64,7 +59,7 @@ export default class TidelinePreferences extends ExtensionPreferences {
 
         const background = new Adw.PreferencesGroup({title: _('Background')});
         page.add(background);
-        // The colours follow the Dark Style setting in GNOME's Appearance.
+        // The colors follow the Dark Style setting in GNOME's Appearance.
         background.add(this._colorRow(settings, 'background-color', _('Color in dark style'),
             _('With white text and icons')));
         background.add(this._colorRow(settings, 'background-color-light',
@@ -157,7 +152,8 @@ export default class TidelinePreferences extends ExtensionPreferences {
 
         const tiling = new Adw.PreferencesGroup({
             title: _('Tiling'),
-            description: _('Drag a window to an edge or corner, or press Super with the arrow keys or the numpad'),
+            description: _('Drag a window to an edge or corner, ' +
+                'or press Super with the arrow keys or the numpad'),
         });
         page.add(tiling);
         const enable = this._switchRow(settings, 'tiling', _('Tile windows'),

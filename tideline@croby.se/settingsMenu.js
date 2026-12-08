@@ -6,6 +6,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+// Long enough for the menu's closing animation.
+const DESTROY_DELAY_MS = 300;
+
 /**
  * The small "Tideline Settings" menu that opens on a right-click on empty
  * taskbar space or on the app grid button, like "Taskbar settings" does on
@@ -87,7 +90,7 @@ class SettingsMenu {
             if (open || menu !== this._menu)
                 return;
             // Let the closing animation finish before tearing it down.
-            this._destroyId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
+            this._destroyId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, DESTROY_DELAY_MS, () => {
                 this._destroyId = 0;
                 if (menu === this._menu)
                     this.close();

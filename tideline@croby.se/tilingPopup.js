@@ -6,6 +6,8 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {windowThumbnail} from './previews.js';
+
 const THUMBNAIL_WIDTH = 200;
 const THUMBNAIL_HEIGHT = 130;
 const MIN_THUMBNAIL_WIDTH = 90;
@@ -14,6 +16,15 @@ const ITEM_SPACING = 8;
 const BOX_PADDING = 12;
 const ITEM_PADDING = 8;
 const ICON_SIZE = 16;
+// Between the app icon and the title.
+const CAPTION_SPACING = 6;
+const MIN_TITLE_WIDTH = 20;
+// Space kept clear around the list inside the free area.
+const AREA_MARGIN = 12;
+// Items sit inside the popup's rounded box, so their corners are a little
+// tighter.
+const ITEM_RADIUS_INSET = 4;
+const MIN_ITEM_RADIUS = 4;
 const FADE_TIME = 120;
 
 /**
@@ -30,7 +41,7 @@ class TilingPopupItem extends St.Button {
             track_hover: true,
         });
         this.window = window;
-        this._radius = Math.max(radius - 4, 4);
+        this._radius = Math.max(radius - ITEM_RADIUS_INSET, MIN_ITEM_RADIUS);
         this._highlight = highlight;
         this.setSelected(false);
 
@@ -45,9 +56,8 @@ class TilingPopupItem extends St.Button {
         box.add_child(caption);
 
         const app = Shell.WindowTracker.get_default().get_window_app(window);
-        if (app) {
+        if (app)
             caption.add_child(app.create_icon_texture(ICON_SIZE));
-        }
         const title = new St.Label({
             text: window.get_title() ?? app?.get_name() ?? '',
             style_class: 'tideline-tiling-item-title',
@@ -55,11 +65,11 @@ class TilingPopupItem extends St.Button {
             x_expand: true,
         });
         title.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-        title.width = Math.max(thumbnailWidth - ICON_SIZE - 6, 20);
+        title.width = Math.max(thumbnailWidth - ICON_SIZE - CAPTION_SPACING, MIN_TITLE_WIDTH);
         caption.add_child(title);
     }
 
-    // Outlined like the bar's border (or in the accent colour without one);
+    // Outlined like the bar's border (or in the accent color without one);
     // the width stays put so selecting never shifts the row.
     setSelected(selected) {
         const {width, color} = this._highlight;
@@ -72,42 +82,17 @@ class TilingPopupItem extends St.Button {
     }
 
     _createThumbnail(maxWidth) {
-        const frame = this.window.get_frame_rect();
-        const scale = Math.min(
-            maxWidth / Math.max(frame.width, 1),
-            THUMBNAIL_HEIGHT * maxWidth / THUMBNAIL_WIDTH / Math.max(frame.height, 1),
-            1);
-
-        // A fixed-size slot keeps the row even; the thumbnail sits centred.
+        // A fixed-size slot keeps the row even; the thumbnail sits centered.
+        const maxHeight = Math.round(THUMBNAIL_HEIGHT * maxWidth / THUMBNAIL_WIDTH);
         const slot = new St.Widget({
             layout_manager: new Clutter.BinLayout(),
             width: maxWidth,
-            height: Math.round(THUMBNAIL_HEIGHT * maxWidth / THUMBNAIL_WIDTH),
+            height: maxHeight,
         });
-        const bin = new Clutter.Actor({
-            width: Math.round(frame.width * scale),
-            height: Math.round(frame.height * scale),
-            clip_to_allocation: true,
-            x_align: Clutter.ActorAlign.CENTER,
-            y_align: Clutter.ActorAlign.CENTER,
-        });
-        slot.add_child(bin);
-
-        const actor = this.window.get_compositor_private();
-        if (actor) {
-            // Offset the clone so only the visible frame shows, not the
-            // client-side shadows around it.
-            const buffer = this.window.get_buffer_rect();
-            bin.add_child(new Clutter.Clone({
-                source: actor,
-                x: Math.round((buffer.x - frame.x) * scale),
-                y: Math.round((buffer.y - frame.y) * scale),
-                width: Math.round(buffer.width * scale),
-                height: Math.round(buffer.height * scale),
-            }));
-        }
-        if (this.window.minimized)
-            bin.opacity = 160;
+        const thumbnail = windowThumbnail(this.window, maxWidth, maxHeight);
+        thumbnail.x_align = Clutter.ActorAlign.CENTER;
+        thumbnail.y_align = Clutter.ActorAlign.CENTER;
+        slot.add_child(thumbnail);
         return slot;
     }
 });
@@ -115,7 +100,7 @@ class TilingPopupItem extends St.Button {
 /**
  * Offers windows to fill the space a freshly tiled window left free, like
  * Tiling Assistant's Tiling Popup. The free space is outlined like the snap
- * preview, with the window list centred in it. Arrow keys or Tab move
+ * preview, with the window list centered in it. Arrow keys or Tab move
  * between windows, Enter or a click picks one, Escape or a click elsewhere
  * cancels.
  */
@@ -149,7 +134,7 @@ class TilingPopup extends St.Widget {
         this.add_child(outline);
 
         // Shrink the thumbnails until the row fits the free space.
-        const room = area.width - 2 * BOX_PADDING - 24;
+        const room = area.width - 2 * (BOX_PADDING + AREA_MARGIN);
         const perItem = Math.floor((room + ITEM_SPACING) / windows.length) -
             ITEM_SPACING - 2 * ITEM_PADDING;
         const thumbnailWidth = Math.min(THUMBNAIL_WIDTH, perItem);
@@ -176,7 +161,7 @@ class TilingPopup extends St.Widget {
             return item;
         });
 
-        // Centre the list in the free space once its size is known.
+        // Center the list in the free space once its size is known.
         this._box.connect('notify::size', () => {
             this._box.set_position(
                 Math.round(area.x + (area.width - this._box.width) / 2),

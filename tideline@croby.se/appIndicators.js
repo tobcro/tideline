@@ -8,18 +8,14 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
+import {APP_INDICATOR_EXTENSIONS} from './constants.js';
 import {DBusMenu} from './dbusMenu.js';
 import {otherExtensionWanted} from './handoff.js';
 
-// App indicators, modelled on Ubuntu AppIndicators (GPL-2.0-or-later, by
+// App indicators, modeled on Ubuntu AppIndicators (GPL-2.0-or-later, by
 // Jonas Kümmerlin, Marco Trevisan and others): apps such as Discord, Steam
 // or Nextcloud put an icon with a menu in the taskbar, next to the system
 // menu. Tideline hosts them itself through the StatusNotifierItem protocol.
-
-export const APP_INDICATOR_EXTENSIONS = [
-    'ubuntu-appindicators@ubuntu.com',
-    'appindicatorsupport@rgcjonas.gmail.com',
-];
 
 const WATCHER_NAME = 'org.kde.StatusNotifierWatcher';
 const WATCHER_PATH = '/StatusNotifierWatcher';
@@ -30,6 +26,10 @@ const DEFAULT_ITEM_PATH = '/StatusNotifierItem';
 const REFRESH_DELAY_MS = 30;
 // Apps that restart quickly keep their place instead of flickering.
 const VANISH_DELAY_MS = 500;
+// Tray icons are drawn at the panel's symbolic icon size.
+const ICON_SIZE = 16;
+// Icons the app ships itself are looked up at this size; St scales them.
+const ICON_LOOKUP_SIZE = 32;
 
 const WATCHER_XML = `<node>
   <interface name="${WATCHER_NAME}">
@@ -173,6 +173,10 @@ class AppIndicator {
         this._props = {};
         this._button = null;
         this._dbusMenu = null;
+        this._menuPath = null;
+        this._iconTheme = null;
+        this._pid = null;
+        this._noActivationToken = false;
         this._refreshId = 0;
         this._vanishId = 0;
         this._cancellable = new Gio.Cancellable();
@@ -199,6 +203,10 @@ class AppIndicator {
 
     get hasMenu() {
         return !!this._dbusMenu?.hasItems;
+    }
+
+    get button() {
+        return this._button;
     }
 
     _onAppeared() {
@@ -307,10 +315,6 @@ class AppIndicator {
         }
     }
 
-    get button() {
-        return this._button;
-    }
-
     _createIcon(name, pixmaps) {
         if (name) {
             // A file path; not in the spec, but some apps send one.
@@ -322,7 +326,7 @@ class AppIndicator {
                 // Icons the app ships itself, outside the icon theme.
                 this._iconTheme ??= new St.IconTheme();
                 this._iconTheme.set_search_path([themePath]);
-                const info = this._iconTheme.lookup_icon(name, 32,
+                const info = this._iconTheme.lookup_icon(name, ICON_LOOKUP_SIZE,
                     St.IconLookupFlags.GENERIC_FALLBACK);
                 const file = info?.get_filename();
                 if (file)
@@ -337,7 +341,7 @@ class AppIndicator {
     // smallest one that is still sharp at the icon's size.
     _pixmapIcon(pixmaps) {
         const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
-        const wanted = 16 * scale;
+        const wanted = ICON_SIZE * scale;
         let best = null;
         for (let i = 0; i < pixmaps.n_children(); i++) {
             const pixmap = pixmaps.get_child_value(i);
@@ -417,10 +421,12 @@ class AppIndicator {
     }
 
     scroll(dx, dy) {
-        if (dy)
-            this._callItem('Scroll', new GLib.Variant('(is)', [Math.round(dy), 'vertical'])).catch(() => {});
-        if (dx)
-            this._callItem('Scroll', new GLib.Variant('(is)', [Math.round(dx), 'horizontal'])).catch(() => {});
+        for (const [delta, orientation] of [[dy, 'vertical'], [dx, 'horizontal']]) {
+            if (!delta)
+                continue;
+            this._callItem('Scroll',
+                new GLib.Variant('(is)', [Math.round(delta), orientation])).catch(() => {});
+        }
     }
 
     destroy() {

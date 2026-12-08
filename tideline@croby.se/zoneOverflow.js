@@ -7,7 +7,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-// Smallest space kept between the center zone and its neighbours.
+// Smallest space kept between the center zone and its neighbors.
 const MIN_ZONE_SPACING = 4;
 
 /**
@@ -179,7 +179,7 @@ export class ZoneOverflow {
             this._expanded = false;
         }
         // Showing everything must still leave room for a usable taskbar;
-        // on a screen too narrow for that, the arrow stays greyed out.
+        // on a screen too narrow for that, the arrow stays grayed out.
         const [taskbarMin] = this._taskbar.get_preferred_width(-1);
         const canExpand =
             centerLimit(expandedWidth + toggleWidth) - centerExtra >= taskbarMin;

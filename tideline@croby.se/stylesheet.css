@@ -24,7 +24,7 @@
 }
 
 /* Hovering lights an app up from below. The focused app does the same in
-   the accent colour, set inline (see taskbar.js). */
+   the accent color, set inline (see taskbar.js). */
 .tideline-app:hover,
 .tideline-app:focus {
   background-gradient-direction: vertical;
@@ -65,7 +65,7 @@
 
 /* The line under a running app's icon, one dash per window (up to four);
    its width follows the icon size (see taskbar.js). The focused app's sits
-   on the accent colour, so it shows in white. */
+   on the accent color, so it shows in white. */
 .tideline-line {
   spacing: 2px;
 }

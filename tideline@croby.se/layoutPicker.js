@@ -12,7 +12,10 @@ export const LAYOUTS = [
     [[0, 0, 1 / 3, 1], [1 / 3, 0, 1 / 3, 1], [2 / 3, 0, 1 / 3, 1]],
     [[0, 0, 1, 1]],
     [[0, 0, 1 / 2, 1], [1 / 2, 0, 1 / 2, 1 / 2], [1 / 2, 1 / 2, 1 / 2, 1 / 2]],
-    [[0, 0, 1 / 2, 1 / 2], [1 / 2, 0, 1 / 2, 1 / 2], [0, 1 / 2, 1 / 2, 1 / 2], [1 / 2, 1 / 2, 1 / 2, 1 / 2]],
+    [
+        [0, 0, 1 / 2, 1 / 2], [1 / 2, 0, 1 / 2, 1 / 2],
+        [0, 1 / 2, 1 / 2, 1 / 2], [1 / 2, 1 / 2, 1 / 2, 1 / 2],
+    ],
     [[0, 0, 1 / 4, 1], [1 / 4, 0, 1 / 2, 1], [3 / 4, 0, 1 / 4, 1]],
 ];
 
@@ -20,6 +23,10 @@ export const LAYOUTS = [
 const VERTICAL_PADDING = 8;
 const SLOT_SPACING = 3;
 const ANIMATION_TIME = 150;
+// The picker slides down this far as it appears, and back up as it goes.
+const SLIDE_DISTANCE = 12;
+// Smallest height of a layout picture.
+const MIN_LAYOUT_HEIGHT = 16;
 
 /**
  * The slot of a layout in work area pixels, without gaps. Slots next to each
@@ -57,7 +64,7 @@ class LayoutPicker extends St.BoxLayout {
         if (light)
             this.add_style_class_name('tideline-light');
 
-        const layoutHeight = Math.max(height - 2 * VERTICAL_PADDING, 16);
+        const layoutHeight = Math.max(height - 2 * VERTICAL_PADDING, MIN_LAYOUT_HEIGHT);
         const layoutWidth = Math.round(layoutHeight * wa.width / wa.height);
         this._slots = [];
         for (const [layoutIndex, layout] of LAYOUTS.entries()) {
@@ -87,24 +94,19 @@ class LayoutPicker extends St.BoxLayout {
             this.add_child(box);
         }
 
-        this._wa = wa;
         this._highlighted = null;
         Main.layoutManager.uiGroup.add_child(this);
 
-        // Centre it near the top of the work area once its size is known.
+        // Center it near the top of the work area once its size is known.
         const [, width] = this.get_preferred_width(-1);
         this.set_position(Math.round(wa.x + (wa.width - width) / 2), wa.y + top);
-        this.translation_y = -12;
+        this.translation_y = -SLIDE_DISTANCE;
         this.ease({
             opacity: 255,
             translation_y: 0,
             duration: ANIMATION_TIME,
             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
         });
-    }
-
-    get workArea() {
-        return this._wa;
     }
 
     /**
@@ -148,7 +150,7 @@ class LayoutPicker extends St.BoxLayout {
         this.remove_all_transitions();
         this.ease({
             opacity: 0,
-            translation_y: -12,
+            translation_y: -SLIDE_DISTANCE,
             duration: ANIMATION_TIME,
             mode: Clutter.AnimationMode.EASE_OUT_QUAD,
             onStopped: () => this.destroy(),

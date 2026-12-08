@@ -12,6 +12,52 @@ const ANIMATION_TIME = 150;
 const THUMBNAIL_WIDTH = 220;
 const THUMBNAIL_HEIGHT = 140;
 const POPUP_GAP = 8;
+// Room for the close button next to the title.
+const CLOSE_BUTTON_ROOM = 28;
+const MIN_TITLE_WIDTH = 40;
+// Minimized windows show dimmed.
+const MINIMIZED_OPACITY = 160;
+
+/**
+ * A live thumbnail of a window, scaled to fit within the given size. Clones
+ * also paint minimized (unmapped) windows, which are shown dimmed.
+ *
+ * @param {Meta.Window} window
+ * @param {number} maxWidth
+ * @param {number} maxHeight
+ * @returns {Clutter.Actor}
+ */
+export function windowThumbnail(window, maxWidth, maxHeight) {
+    const frame = window.get_frame_rect();
+    const scale = Math.min(
+        maxWidth / Math.max(frame.width, 1),
+        maxHeight / Math.max(frame.height, 1),
+        1);
+
+    const bin = new Clutter.Actor({
+        width: Math.round(frame.width * scale),
+        height: Math.round(frame.height * scale),
+        clip_to_allocation: true,
+    });
+    if (window.minimized)
+        bin.opacity = MINIMIZED_OPACITY;
+
+    const actor = window.get_compositor_private();
+    if (!actor)
+        return bin;
+
+    // The window actor covers the whole buffer, including client-side
+    // shadows; offset it so only the visible frame shows.
+    const buffer = window.get_buffer_rect();
+    bin.add_child(new Clutter.Clone({
+        source: actor,
+        x: Math.round((buffer.x - frame.x) * scale),
+        y: Math.round((buffer.y - frame.y) * scale),
+        width: Math.round(buffer.width * scale),
+        height: Math.round(buffer.height * scale),
+    }));
+    return bin;
+}
 
 /**
  * One window in the preview popup: title, close button and a live
@@ -52,10 +98,11 @@ class WindowPreviewItem extends St.Button {
             this._window.delete(global.get_current_time()));
         header.add_child(closeButton);
 
-        box.add_child(this._createThumbnail());
+        const thumbnail = windowThumbnail(window, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT);
+        box.add_child(thumbnail);
 
         // Fix the width so a long title does not stretch the item.
-        this._title.width = Math.max(this._thumbnailWidth - 28, 40);
+        this._title.width = Math.max(thumbnail.width - CLOSE_BUTTON_ROOM, MIN_TITLE_WIDTH);
 
         window.connectObject('notify::title', () => this._syncTitle(), this);
         this._syncTitle();
@@ -71,40 +118,6 @@ class WindowPreviewItem extends St.Button {
         this._title.text = this._window.get_title() ?? '';
     }
 
-    _createThumbnail() {
-        const frame = this._window.get_frame_rect();
-        const scale = Math.min(
-            THUMBNAIL_WIDTH / Math.max(frame.width, 1),
-            THUMBNAIL_HEIGHT / Math.max(frame.height, 1),
-            1);
-        this._thumbnailWidth = Math.round(frame.width * scale);
-
-        const bin = new Clutter.Actor({
-            width: this._thumbnailWidth,
-            height: Math.round(frame.height * scale),
-            clip_to_allocation: true,
-        });
-
-        const actor = this._window.get_compositor_private();
-        if (!actor)
-            return bin;
-
-        // The window actor covers the whole buffer, including client-side
-        // shadows; offset it so only the visible frame shows. Clones also
-        // paint minimized (unmapped) windows.
-        const buffer = this._window.get_buffer_rect();
-        bin.add_child(new Clutter.Clone({
-            source: actor,
-            x: Math.round((buffer.x - frame.x) * scale),
-            y: Math.round((buffer.y - frame.y) * scale),
-            width: Math.round(buffer.width * scale),
-            height: Math.round(buffer.height * scale),
-        }));
-
-        if (this._window.minimized)
-            bin.opacity = 160;
-        return bin;
-    }
 });
 
 const WindowPreviewPopup = GObject.registerClass(

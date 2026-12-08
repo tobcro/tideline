@@ -127,6 +127,7 @@ export default class TidelineExtension extends Extension {
         // The panel's window-drag gesture reacts to any button and would
         // swallow the right-click; dragging windows only needs the left one.
         const windowDrag = panel._clickGesture;
+        this._windowDragButton = null;
         if (windowDrag) {
             this._windowDragButton = windowDrag.required_button;
             windowDrag.required_button = Clutter.BUTTON_PRIMARY;
@@ -160,9 +161,9 @@ export default class TidelineExtension extends Extension {
         for (const actor of this._settingsMenuTargets())
             settingsMenu.removeFrom(actor);
         settingsMenu.destroy();
-        if (this._windowDragButton !== undefined && panel._clickGesture)
+        if (this._windowDragButton !== null && panel._clickGesture)
             panel._clickGesture.required_button = this._windowDragButton;
-        delete this._windowDragButton;
+        this._windowDragButton = null;
         this._destroySecondaryBars();
         this._zoneOverflow?.destroy();
         this._zoneOverflow = null;
@@ -389,7 +390,7 @@ export default class TidelineExtension extends Extension {
         const active = CONFLICTING_EXTENSIONS.filter(uuid =>
             Main.extensionManager.lookup(uuid)?.state === ExtensionState.ACTIVE);
         if (active.length > 0) {
-            console.warn(`${this.uuid}: these extensions also change the dock ` +
+            console.warn('Tideline: these extensions also change the dock ' +
                 `or panel and may conflict: ${active.join(', ')}`);
         }
     }
