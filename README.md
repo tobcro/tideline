@@ -46,9 +46,10 @@ It is deliberately **lean**:
 | Hover an app to peek at its windows | ✔ Live previews, click to switch, × to close |
 | Drag pinned apps into your favorite order | ✔ Drop a running app among the pins to pin it too |
 | Clock and system icons in the bottom-right corner | ✔ Menus open upward, like they should down here |
+| Notifications pop up in the bottom-right corner | ✔ Right above the clock, instead of at the top of the screen |
 | Windows shrink into the taskbar when minimized | ✔ Straight into their own app's button |
 | A taskbar on every monitor | ✔ Extra monitors get just the apps, no clock clutter |
-| Tray icons for apps like Discord, Steam or Nextcloud | ✔ Right next to the system menu, click to open the app, right-click for its menu |
+| Tray icons for apps like Discord, Steam or Nextcloud | ✔ Right next to the system menu, click to open the app, right-click for its menu, hover for its tooltip |
 | "Show hidden icons" when the tray fills up | ✔ A crowded bar tucks the system icons behind an arrow next to the clock, and a long row of apps scrolls instead of spilling over |
 | Snap windows to halves and corners, then pick what goes next to them | ✔ Drag to an edge or press Super + arrows, and Tideline offers your other windows for the space left |
 | A light or dark taskbar to match your theme | ✔ Follows GNOME's Dark Style on its own |
@@ -91,11 +92,18 @@ scrolls into view.
 Apps that live in the tray on Windows, like Discord, Steam, Nextcloud or
 Dropbox, get their icon in the right zone too, just left of the system menu.
 Click one to open the app, right-click it for its menu, the way you're used
-to. This replaces the AppIndicators extension that comes with Ubuntu. If that
+to. Hover one to see what the app has to say, such as how many messages are
+waiting, if it says anything. This replaces the AppIndicators extension that comes with Ubuntu. If that
 one is still on, Tideline leaves the icons to it; the Taskbar tab in the
 settings tells you and has a button to turn it off.
 
 ![A tray icon's menu open above the taskbar, with Notifications checked](docs/tray.png)
+
+### Notifications by the clock
+
+Notifications pop up in the bottom-right corner, right above the clock, where
+Windows shows them, instead of at the top of the screen. Click the clock to
+see the ones you missed.
 
 ### You, and the power button
 

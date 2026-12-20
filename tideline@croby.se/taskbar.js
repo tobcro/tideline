@@ -13,15 +13,12 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {AppMenu} from 'resource:///org/gnome/shell/ui/appMenu.js';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+import {HoverLabel} from './hoverLabel.js';
 import {previews} from './previews.js';
 import {settingsMenu} from './settingsMenu.js';
 
-const LABEL_SHOW_DELAY = 300;
-const LABEL_ANIMATION_TIME = 150;
 // The tideline breaks into one dash per window, up to this many.
 const MAX_TIDELINE_DASHES = 4;
-// Space between a tooltip and the button it belongs to.
-const LABEL_GAP = 8;
 // The focused app glows in the accent color, strongest at the bottom where
 // the line is.
 const FOCUS_OPACITY_TOP = 0.2;
@@ -51,91 +48,6 @@ function focusStyle() {
     return 'background-gradient-direction: vertical; ' +
         `background-gradient-start: ${rgba(FOCUS_OPACITY_TOP)}; ` +
         `background-gradient-end: ${rgba(FOCUS_OPACITY_BOTTOM)};`;
-}
-
-/**
- * Small tooltip shown above a taskbar button while it is hovered.
- */
-class HoverLabel {
-    constructor(actor, text, shouldShow = () => true) {
-        this._actor = actor;
-        this._shouldShow = shouldShow;
-        this._timeoutId = 0;
-
-        this._label = new St.Label({
-            style_class: 'dash-label tideline-label',
-            text,
-            opacity: 0,
-        });
-        this._label.hide();
-        Main.layoutManager.uiGroup.add_child(this._label);
-
-        actor.connectObject('notify::hover', () => this._sync(), this);
-    }
-
-    setText(text) {
-        this._label.text = text;
-    }
-
-    _sync() {
-        this._clearTimeout();
-        if (this._actor.hover && this._shouldShow()) {
-            this._timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT,
-                LABEL_SHOW_DELAY, () => {
-                    this._timeoutId = 0;
-                    this.show();
-                    return GLib.SOURCE_REMOVE;
-                });
-        } else {
-            this.hide();
-        }
-    }
-
-    show() {
-        if (!this._actor.get_stage())
-            return;
-
-        this._label.show();
-        const [stageX, stageY] = this._actor.get_transformed_position();
-        const [width] = this._actor.get_transformed_size();
-        const labelWidth = this._label.width;
-        const monitor = Main.layoutManager.findMonitorForActor(this._actor);
-
-        let x = Math.floor(stageX + (width - labelWidth) / 2);
-        if (monitor)
-            x = Math.clamp(x, monitor.x, monitor.x + monitor.width - labelWidth);
-        const y = stageY - this._label.height - LABEL_GAP;
-
-        this._label.set_position(x, y);
-        this._label.ease({
-            opacity: 255,
-            duration: LABEL_ANIMATION_TIME,
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-        });
-    }
-
-    hide() {
-        this._clearTimeout();
-        this._label.ease({
-            opacity: 0,
-            duration: LABEL_ANIMATION_TIME,
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD,
-            onComplete: () => this._label.hide(),
-        });
-    }
-
-    _clearTimeout() {
-        if (this._timeoutId) {
-            GLib.source_remove(this._timeoutId);
-            this._timeoutId = 0;
-        }
-    }
-
-    destroy() {
-        this._clearTimeout();
-        this._actor.disconnectObject(this);
-        this._label.destroy();
-    }
 }
 
 /**

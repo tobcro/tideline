@@ -11,6 +11,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import {APP_INDICATOR_EXTENSIONS} from './constants.js';
 import {DBusMenu} from './dbusMenu.js';
 import {otherExtensionWanted} from './handoff.js';
+import {HoverLabel} from './hoverLabel.js';
 
 // App indicators, modeled on Ubuntu AppIndicators (GPL-2.0-or-later, by
 // Jonas Kümmerlin, Marco Trevisan and others): apps such as Discord, Steam
@@ -75,6 +76,25 @@ function busCall(method, params, replyType, cancellable = null) {
 
 const isCancelled = e => e.matches?.(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED);
 
+const ENTITIES = {amp: '&', lt: '<', gt: '>', quot: '"', apos: "'"};
+
+/**
+ * Tooltip descriptions may carry a little HTML (bold, italics, line
+ * breaks, links); the label shows them as plain text.
+ *
+ * @param {string} markup
+ * @returns {string}
+ */
+function plainText(markup) {
+    return markup
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<[^>]*>/g, '')
+        .replace(/&(#\d+|[a-z]+);/gi, (entity, name) => name.startsWith('#')
+            ? String.fromCodePoint(Number(name.slice(1)))
+            : ENTITIES[name.toLowerCase()] ?? entity)
+        .trim();
+}
+
 /**
  * The icon in the taskbar for one app indicator. Left-click activates the
  * app (usually opening its window), like on Windows; right-click opens its
@@ -102,6 +122,21 @@ class IndicatorButton extends PanelMenu.Button {
             visible: false,
         });
         this._box.add_child(this._label);
+
+        // Like on Windows, hovering shows what the app has to say, such as
+        // how many messages are waiting.
+        this._tooltipText = '';
+        this._tooltip = new HoverLabel(this, '',
+            () => this._tooltipText !== '' && !this.menu.isOpen);
+        this.menu.connect('open-state-changed', (_menu, open) => {
+            if (open)
+                this._tooltip.hide();
+        });
+    }
+
+    setTooltip(text) {
+        this._tooltipText = text;
+        this._tooltip.setText(text);
     }
 
     setIcon(gicon) {
@@ -114,6 +149,7 @@ class IndicatorButton extends PanelMenu.Button {
     }
 
     vfunc_button_press_event(event) {
+        this._tooltip.hide();
         const button = event.get_button();
         if (button === Clutter.BUTTON_MIDDLE) {
             this._item.secondaryActivate(...event.get_coords());
@@ -155,6 +191,11 @@ class IndicatorButton extends PanelMenu.Button {
             return Clutter.EVENT_STOP;
         }
         return super.vfunc_key_press_event(event);
+    }
+
+    _onDestroy() {
+        this._tooltip.destroy();
+        super._onDestroy();
     }
 });
 
@@ -250,7 +291,7 @@ class AppIndicator {
         const dict = reply.get_child_value(0);
         const props = {};
         for (const key of ['Id', 'Title', 'Status', 'IconName', 'IconThemePath',
-            'AttentionIconName', 'Menu', 'ItemIsMenu', 'XAyatanaLabel']) {
+            'AttentionIconName', 'Menu', 'ItemIsMenu', 'XAyatanaLabel', 'ToolTip']) {
             const value = dict.lookup_value(key, null);
             if (value)
                 props[key] = value.deepUnpack();
@@ -303,6 +344,7 @@ class AppIndicator {
             this._createIcon(props.IconName, props.IconPixmap);
         button.setIcon(gicon);
         button.setLabel(props.XAyatanaLabel);
+        button.setTooltip(this._tooltipText());
 
         const menuPath = props.Menu && props.Menu !== '/' ? props.Menu : null;
         if (menuPath !== this._menuPath) {
@@ -313,6 +355,16 @@ class AppIndicator {
             if (menuPath)
                 this._dbusMenu = new DBusMenu(this.busName, menuPath, button.menu);
         }
+    }
+
+    // The tooltip's title and description, or the app's own title when it
+    // sends none.
+    _tooltipText() {
+        const [, , title = '', text = ''] = this._props.ToolTip ?? [];
+        const lines = [title.trim(), plainText(text)].filter(line => line !== '');
+        if (lines.length === 2 && lines[0] === lines[1])
+            lines.pop();
+        return lines.length > 0 ? lines.join('\n') : this.title;
     }
 
     _createIcon(name, pixmaps) {

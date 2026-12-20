@@ -28,6 +28,7 @@ export default class TidelineExtension extends Extension {
         this._settings = this.getSettings();
         this._injections = new InjectionManager();
         this._skipStartupOverview();
+        this._moveNotifications();
         this._setup();
         // Tiling looks after its own settings and keeps its tiles while the
         // bar is rebuilt.
@@ -55,8 +56,25 @@ export default class TidelineExtension extends Extension {
             Main.layoutManager.disconnectObject(this._startupOverviewHandle);
         this._startupOverviewHandle = null;
         this._teardown();
+        this._restoreNotifications();
         this._injections = null;
         this._settings = null;
+    }
+
+    // Notification banners pop up above the clock in the bottom-right
+    // corner, where Windows shows them, rather than at the top center.
+    // GNOME's slide-in then plays as a short rise and fade in that corner.
+    _moveNotifications() {
+        const tray = Main.messageTray;
+        this._bannerAlignment = [tray.bannerAlignment, tray._bannerBin.y_align];
+        tray.bannerAlignment = Clutter.ActorAlign.END;
+        tray._bannerBin.y_align = Clutter.ActorAlign.END;
+    }
+
+    _restoreNotifications() {
+        const tray = Main.messageTray;
+        [tray.bannerAlignment, tray._bannerBin.y_align] = this._bannerAlignment;
+        this._bannerAlignment = null;
     }
 
     // GNOME opens the Overview right after login. It reads its own
